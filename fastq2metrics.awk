@@ -19,9 +19,8 @@ function aveQual(quals, len) {
     sum = 0
     # parse all Q scores
     for (i = 1; i <= len; i++) {
-        cmd = "printf '%s' \"" substr(quals, i, 1) "\" | od -A n -t u1"
-        cmd | getline q
-        close(cmd)
+        # ASCII value from the table made in BEGIN: no shell command (#4)
+        q = ascii[substr(quals, i, 1)]
         sum += 10^((q-33) / -10)  # Adjust for ASCII offset of FastQ quality scores
     }
     avg_prob = sum / len
@@ -41,6 +40,8 @@ function round_decimal(number, decimals) {
 
 # Main AWK program
 BEGIN {
+    # table of ASCII values, to read the value of a quality character
+    for (i = 1; i <= 127; i++) ascii[sprintf("%c", i)] = i
     FS = "\t"
     print "readid,meanq,length,gc"
 }
