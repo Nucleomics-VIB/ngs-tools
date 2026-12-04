@@ -12,6 +12,7 @@
 # A part whose tool is missing is SKIPPED. The exit code is 1 when a part FAILS.
 #
 # Stephane Plaisance - VIB Nucleomics Core - 2026-12-04 v1.0
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-04 v1.1: lendist.R needs a file named bioawk (#5)
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -89,27 +90,29 @@ fi
 # 4. lendist.R -------------------------------------------------------------
 if [ -n "$BIOAWK" ] && Rscript -e 'suppressMessages({library(readr); library(ggplot2)})' >/dev/null 2>&1; then
   d="$work/lendist"; mkdir "$d"; cd "$d" || exit 1
-  # a bioawk wrapper keeps a copy of the length table that lendist.R reads
-  cat > bioawk_log.sh <<EOF
+  # a bioawk wrapper keeps a copy of the length table that lendist.R reads;
+  # lendist.R runs the literal command "bioawk", so the wrapper has that name (#5)
+  mkdir wrap
+  cat > wrap/bioawk <<EOF
 #!/bin/sh
 "$BIOAWK" "\$@" | tee -a "$d/len_info.log"
 EOF
-  chmod 755 bioawk_log.sh
+  chmod 755 wrap/bioawk
   touch marker
   cp "$data/issue4_asmA.fa" "$data/issue4_asmB.fa" .
-  BIOAWK="$d/bioawk_log.sh" Rscript "$repo/lendist.R" issue4_asmA.fa issue4_asmB.fa > run1.log 2>&1
+  BIOAWK="$d/wrap/bioawk" Rscript "$repo/lendist.R" issue4_asmA.fa issue4_asmB.fa > run1.log 2>&1
   same "lendist.R length table" "$exp/len_info.txt" len_info.log
   if [ -s assembly_sizes.pdf ]; then ok "lendist.R wrote assembly_sizes.pdf"
   else ko "lendist.R wrote no assembly_sizes.pdf"; cat run1.log; fi
   rm -f len_info.log assembly_sizes.pdf
-  BIOAWK="$d/bioawk_log.sh" Rscript "$repo/lendist.R" 'issue4_asm*.fa' > run2.log 2>&1
+  BIOAWK="$d/wrap/bioawk" Rscript "$repo/lendist.R" 'issue4_asm*.fa' > run2.log 2>&1
   same "lendist.R quoted glob" "$exp/len_info.txt" len_info.log
   rm -f len_info.log assembly_sizes.pdf
   cp issue4_asmA.fa 'asm A.fa'
   # shellcheck disable=SC2016  # the $( ) and backticks must stay literal
   cp issue4_asmB.fa 'asm$(touch PWNED_R)`touch PWNED_tick`.fa'
   # shellcheck disable=SC2016
-  BIOAWK="$d/bioawk_log.sh" Rscript "$repo/lendist.R" 'asm A.fa' 'asm$(touch PWNED_R)`touch PWNED_tick`.fa' > run3.log 2>&1
+  BIOAWK="$d/wrap/bioawk" Rscript "$repo/lendist.R" 'asm A.fa' 'asm$(touch PWNED_R)`touch PWNED_tick`.fa' > run3.log 2>&1
   no_pwned "lendist.R hostile file names" "$d"
   n=$(wc -l < len_info.log | tr -d ' ')
   if [ "$n" = "$(wc -l < "$exp/len_info.txt" | tr -d ' ')" ] && [ -s assembly_sizes.pdf ]; then
@@ -118,6 +121,13 @@ EOF
   if [ -n "$(find /tmp -maxdepth 1 -name len_info.txt -newer marker 2>/dev/null)" ]; then
     ko "lendist.R wrote /tmp/len_info.txt"
   else ok "lendist.R did not write /tmp/len_info.txt"; fi
+  # a BIOAWK file with another name stops with a clear message (#5)
+  cp wrap/bioawk wrap/bioawk_other
+  if BIOAWK="$d/wrap/bioawk_other" Rscript "$repo/lendist.R" issue4_asmA.fa > run4.log 2>&1; then
+    ko "lendist.R BIOAWK with another name: no stop"
+  elif grep -q "BIOAWK must be the path of a file named bioawk" run4.log; then
+    ok "lendist.R BIOAWK with another name: clear stop"
+  else ko "lendist.R BIOAWK with another name: wrong message"; cat run4.log; fi
 else
   sk "lendist.R (no bioawk, or no Rscript with readr and ggplot2)"
 fi
