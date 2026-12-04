@@ -7,6 +7,7 @@
 #
 # Stéphane Plaisance - VIB-Nucleomics Core - 2017-05-11 v1.0
 # Stéphane Plaisance - VIB Nucleomics Core - 2026-12-04 v1.1: no shell loop, quoted file names, tempfile (#4)
+# Stéphane Plaisance - VIB Nucleomics Core - 2026-12-04 v1.2: system2() runs the literal command "bioawk" (#5)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
@@ -15,7 +16,13 @@ library("readr")
 library("ggplot2")
 
 # adapt the path to your bioawk executable (or set the BIOAWK variable)
+# The file must be named bioawk: its folder goes first in PATH, and system2()
+# runs the literal command "bioawk" (#5).
 bioawk <- Sys.getenv("BIOAWK", "/opt/biotools/bioawk/bioawk")
+if (basename(bioawk) != "bioawk") {
+  stop(paste0("BIOAWK must be the path of a file named bioawk: ", bioawk, "\n"), call.=FALSE)
+}
+Sys.setenv(PATH = paste(dirname(bioawk), Sys.getenv("PATH"), sep = .Platform$path.sep))
 
 # provided arguments
 args <- commandArgs(trailingOnly=TRUE)
@@ -40,8 +47,8 @@ cat("# collecting lengths from file(s)\n")
 # run bioawk once for each file; each argument is quoted: no shell code (#4)
 for (i in seq_along(files)) {
   f <- files[i]
-  # system2() quotes the command itself; quote each argument here
-  res <- system2(bioawk,
+  # the command is a literal; quote each argument here
+  res <- system2("bioawk",
                  args = c("-c", "fastx",
                           "-v", shQuote(paste0("id=", i)),
                           "-v", shQuote(paste0("asm=", basename(f))),
