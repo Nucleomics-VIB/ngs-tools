@@ -11,9 +11,11 @@ my $from = shift;
 my $toprefix = shift;
 my $seqnum = shift;
 
-# count records in infile
-my $tot = `grep -c "^>" $from`;
-chomp($tot);
+# count records in infile, in Perl: no shell command (#4)
+open(my $cnt_fh, '<', $from) or die "cannot open $from: $!\n";
+my $tot = 0;
+while (<$cnt_fh>) { $tot++ if /^>/; }
+close($cnt_fh);
 my $dig = length(int($tot / $seqnum))+1;
 
 # process input

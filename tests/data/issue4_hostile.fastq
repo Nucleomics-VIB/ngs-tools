@@ -1,0 +1,8 @@
+@hostile1 quality has a double quote (Q1) and a backtick
+ACGTACGTAC
++
+"`"`"`"`"`
+@hostile2 quality has dollar, backslash and single quote
+ACGTACGTACGT
++
+$\'$(IIIII)$

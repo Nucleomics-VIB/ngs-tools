@@ -6,6 +6,7 @@
 # requires bioawk (https://github.com/lh3/bioawk) for rapid feature extraction
 #
 # Stéphane Plaisance - VIB-Nucleomics Core - 2017-05-11 v1.0
+# Stéphane Plaisance - VIB Nucleomics Core - 2026-12-04 v1.1: no shell loop, quoted file names, tempfile (#4)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
@@ -13,8 +14,8 @@
 library("readr")
 library("ggplot2")
 
-# adapt the path to your bioawk executable
-bioawk <- "/opt/biotools/bioawk/bioawk"
+# adapt the path to your bioawk executable (or set the BIOAWK variable)
+bioawk <- Sys.getenv("BIOAWK", "/opt/biotools/bioawk/bioawk")
 
 # provided arguments
 args <- commandArgs(trailingOnly=TRUE)
@@ -22,24 +23,48 @@ if (length(args)==0) {
   stop("At least one fasta must be supplied\n", call.=FALSE)
 }
 
-# allow blobbing several fasta files
-file.list <- paste(args, collapse=" ")
+# allow blobbing several fasta files: a quoted glob is expanded here
+files <- unlist(lapply(args, function(a) {
+  if (file.exists(a)) return(a)
+  hits <- Sys.glob(a)
+  if (length(hits)==0) stop(paste0("file not found: ", a, "\n"), call.=FALSE)
+  hits
+}))
 
-# build command
-cmd <- sprintf("cnt=0; cat /dev/null > /tmp/len_info.txt; for f in %s;  do cnt=$((cnt+1)); %s -c fastx -v id=$cnt -v asm=$(basename $f) \'{print id, asm, $name, length($seq)}\' $f >> /tmp/len_info.txt; done", file.list, bioawk)
+# collect the lengths in a private temporary file
+len.file <- tempfile(pattern = "len_info_", fileext = ".txt")
+invisible(file.create(len.file))
 
 cat("# collecting lengths from file(s)\n")
 
-t1 <- try(system(cmd, intern = TRUE, wait = TRUE))
+# run bioawk once for each file; each argument is quoted: no shell code (#4)
+for (i in seq_along(files)) {
+  f <- files[i]
+  # system2() quotes the command itself; quote each argument here
+  res <- system2(bioawk,
+                 args = c("-c", "fastx",
+                          "-v", shQuote(paste0("id=", i)),
+                          "-v", shQuote(paste0("asm=", basename(f))),
+                          shQuote("{print id, asm, $name, length($seq)}"),
+                          shQuote(f)),
+                 stdout = TRUE)
+  status <- attr(res, "status")
+  if (!is.null(status) && status != 0) {
+    stop(paste0("bioawk failed on ", f, "\n"), call.=FALSE)
+  }
+  cat(paste0(res, "\n"), file = len.file, sep = "", append = TRUE)
+}
 
 cat("# loading results and plotting\n")
 
-data <- read_delim("/tmp/len_info.txt",
+data <- read_delim(len.file,
                    "\t",
                    escape_double = FALSE,
                    col_names = FALSE,
                    trim_ws = TRUE,
                    col_types = cols())
+
+unlink(len.file)
 
 colnames(data) <- c("idx", "asm", "source","length")
 data <- data[order(data$idx,data$length),]

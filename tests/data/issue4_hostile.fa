@@ -1,0 +1,4 @@
+>hostile1 $(touch PWNED_consensus)
+ACGT"$(touch PWNED_seq)"acgtACGTACGT
+>hostile2
+`touch PWNED_tick`ACGTACGTACGTACGTacgt
