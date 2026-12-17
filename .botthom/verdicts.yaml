@@ -1,0 +1,35 @@
+version: 1
+verdicts:
+  - rule: "SC2145"
+    path: "blast_assembly2NT.sh"
+    places: 1
+    reason: "The unquoted array only sits inside an echo message for a failed hit, so only the text of the message is affected."
+  - rule: "SC2199"
+    path: "download_Refseq_NR.sh"
+    places: 1
+    reason: "The array test inside double brackets works as intended because the array is joined with spaces, only style is flagged. A type with a space passes the test, but curl then finds no files and the script stops."
+  # 2 places (lines 55 and 64): both checked; a probe in bash 3.2 and 5.3 confirms the exit status is used.
+  - rule: "SC2328"
+    path: "makeENSref.sh"
+    places: 2
+    reason: "The backtick test runs validate_url with output hidden and bash uses its exit status, so the check works as intended."
+  - rule: "SC1019"
+    path: "run_mm2PMDeepvariant.sh"
+    places: 1
+    reason: "The flagged text is pasted tool help placed after exit 0 at the end of the script, so bash never reads it and the script runs fine."
+  - rule: "SC1020"
+    path: "run_mm2PMDeepvariant.sh"
+    places: 1
+    reason: "The flagged text is pasted tool help placed after exit 0 at the end of the script, so bash never reads it and the script runs fine."
+  - rule: "SC1035"
+    path: "run_mm2PMDeepvariant.sh"
+    places: 1
+    reason: "The flagged text is pasted tool help placed after exit 0 at the end of the script, so bash never reads it and the script runs fine."
+  - rule: "SC1072"
+    path: "run_mm2PMDeepvariant.sh"
+    places: 1
+    reason: "The flagged text is pasted tool help placed after exit 0 at the end of the script, so bash never reads it and the script runs fine."
+  - rule: "SC1073"
+    path: "run_mm2PMDeepvariant.sh"
+    places: 1
+    reason: "The flagged text is pasted tool help placed after exit 0 at the end of the script, so bash never reads it and the script runs fine."

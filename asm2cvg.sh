@@ -7,6 +7,7 @@
 # create mosaic using imagemagic
 #
 # Stephane Plaisance - VIB-Nucleomics Core - September-11-2017 v1.0
+# 2026-12-17 v1.3: -s selects "-a is"; the default is now "-a bwtsw" (#9)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
@@ -16,7 +17,7 @@
 # a functional Rscript in your PATH
 # the plotting script btcvg2plots.R in your PATH
 
-version="1.2, 2017_10_10"
+version="1.3, 2026_12_17"
 
 usage='# Usage: asm2cvg.sh -r <reads> -a <assembly>
 # -x <pacbio or ont2d (preset for long reads)>
@@ -81,7 +82,7 @@ bwapreset=""
 fi
 
 # is genome small or large?
-if [ ${small}==1 ]; then
+if [ "${small}" = 1 ]; then
 indexpreset="-a is"
 else
 indexpreset="-a bwtsw"
