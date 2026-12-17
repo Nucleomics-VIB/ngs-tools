@@ -7,11 +7,12 @@
 # required Picard and other tools
 #
 # Stéphane Plaisance - VIB-Nucleomics Core - 2020-02-28 v1.0
+# 2026-12-17 v1.03: remove a stray URL line that bash ran as a command (#9)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
 # last edits
-version="1.02, 2022-06-01"
+version="1.03, 2026-12-17"
 
 usage='# Usage: get_ENSembl_ref.sh -o <organism (homo_sapiens)> 
 #  -p <build name (Homo_sapiens.GRCh38)> 
@@ -76,7 +77,6 @@ ann2lnk="ftp://${baseurl}/gtf/${org}/${pfx}.${build}.chr.gtf.gz"
 varlnk1="ftp://${baseurl}/variation/vcf/${org}/${org}.vcf.gz"
 varlnk2="ftp://${baseurl}/variation/vcf/${org}/${org}_somatic.vcf.gz"
 varlnk3="ftp://${baseurl}/variation/vcf/${org}/${org}_structural_variations.vcf.gz"
-http://ftp.ensembl.org/pub/release-106/fasta/saccharomyces_cerevisiae/cdna/
 
 outfolder="${pfx}.${build}"
 mkdir -p ${outfolder}

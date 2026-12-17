@@ -6,6 +6,7 @@
 # add acc title, tlen, aliw and taxonomy info to identify/document each contig
 #
 # SP@NC 2024-01-29; v1.01
+# SP@NC 2026-12-17; v1.02: quote the tophit output line (#9)
 
 # custom function to activate a conda env present on the server
 activate_conda_env() {
@@ -199,7 +200,7 @@ echo "# failed to identify a tophit: ${tophit[@]}"
 exit 1
 fi
 
-echo ${tophit[@]} > ${outfolder}/${pfx}_tophit.txt
+echo "${tophit[*]}" > "${outfolder}/${pfx}_tophit.txt"
 
 # end if ${outfolder}/${pfx}_blast_summary.txt not present
 fi

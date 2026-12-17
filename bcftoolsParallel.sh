@@ -11,10 +11,11 @@
 # if not available, please instal these dependencies first
 #
 # Stephane Plaisance, VIB-NC 2017/10/12; v1.0
+# 2026-12-17 v1.1: BAQ is OFF by default and -B turns it ON, as the usage says (#9)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
-version="1.0, 2017_09_20"
+version="1.1, 2026_12_17"
 
 # check if executables are present
 declare -a arr=("samtools" "bcftools" "vcf-concat" "bgzip" "tabix" "sort")
@@ -75,7 +76,7 @@ outpref=${opt_o:-"$(basename ${bam%.*})"}
 maxthr=${opt_t:-1}
 
 # default to 'no-BAQ'
-if [ -n opt_baq ]; then
+if [ -n "${opt_baq}" ]; then
 nobaq=""
 else
 nobaq="-B"
