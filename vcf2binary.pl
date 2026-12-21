@@ -5,6 +5,8 @@
 # !! NA genotypes '.' are counted as 0 (ref)
 #
 # Stephane Plaisance (VIB-NC) 2017/13/19; v1.0
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-21 v1.1:
+#   three-argument open, no shell command with the file name (#12)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
@@ -15,7 +17,7 @@ use Getopt::Std;
 use POSIX qw(strftime);
 use List::Util qw( sum );
 
-my $version = 1.0;
+my $version = 1.1;
 my $date = strftime "%m/%d/%Y", localtime;
 
 # autoflush
@@ -107,7 +109,7 @@ while ( my $line = <$VCF> ) {
 		}
 
 		# create output file
-		open (OUT, " > $outfile") or die "Error: cannot write to $outfile: $!\n";
+		open (OUT, '>', $outfile) or die "Error: cannot write to $outfile: $!\n";
 			
 		# print header
 		print OUT $header."\n";
@@ -169,14 +171,15 @@ sub OpenArchiveFile {
 	my $File = shift;    # filename
 	my $FH;              # file handle
 
+	# list form of open: no shell reads the file name (#12)
 	if ( $File =~ /.vcf$/ ) {
-		open( $FH, "cat $File | " )
+		open( $FH, '<', $File )
 		  or die("$!: can't open file $File");
 	} elsif ( $File =~ /.zip$/ ) {
-		open( $FH, "unzip -p $File | " )
+		open( $FH, '-|', 'unzip', '-p', $File )
 		  or die("$!: can't open file $File");
 	} elsif ( $File =~ /(.gzip|.gz)$/ ) {
-		open( $FH, "gzip -dc $File | " )
+		open( $FH, '-|', 'gzip', '-dc', $File )
 		  or die("$!: can't open file $File");
 	} else {
 		die("$!: the file $File does seem to be a 'vcf' file");

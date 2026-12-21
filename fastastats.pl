@@ -6,6 +6,8 @@
 
 # Stephane Plaisance (VIB-NC+BITS) 2017/05/05; v1.0
 # added NXX/tot metrics (2017/05/08)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-21 v1.2:
+#   three-argument open; the script stops when it cannot write the report (#12)
 # visit our Git: https://github.com/BITS-VIB
 
 use strict;
@@ -16,7 +18,7 @@ use Bio::SeqIO;
 use Statistics::Descriptive;
 use POSIX qw(strftime);
 
-my $version = 1.1;
+my $version = 1.2;
 my $date = strftime "%m/%d/%Y", localtime;
 
 ############################
@@ -55,7 +57,7 @@ my $outfile = $inpath . "/" . $outbase . "_stats.txt";
 
 # open stream 
 my $in = OpenArchiveFile($infile);
-open OUT, "> $outfile" || die $!;
+open(OUT, '>', $outfile) or die "Error: cannot write to $outfile: $!\n";
 
 # working variables
 my $cnttot   = 0;

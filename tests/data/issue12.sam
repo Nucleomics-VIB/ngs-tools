@@ -1,0 +1,7 @@
+@HD	VN:1.6	SO:queryname
+@SQ	SN:chr1	LN:1000
+@SQ	SN:chr2	LN:1000
+r1	99	chr1	100	60	4M	=	200	104	*	*
+r1	147	chr1	200	60	4M	=	100	-104	*	*
+r2	99	chr2	300	60	4M	=	400	104	*	*
+r2	147	chr2	400	60	4M	=	300	-104	*	*

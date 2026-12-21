@@ -5,6 +5,8 @@
 #
 # Stephane Plaisance - VIB Nucleomics Core
 # version 1.0, 2023-03-31
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-21 v1.1:
+#   IO::Compress::Gzip writes the output, no shell and no gzip process (#12)
 # visit our Git: https://github.com/Nucleomics-VIB
 
 use warnings;
@@ -12,13 +14,14 @@ use strict;
 use FASTX::Reader;
 use File::Basename;
 use Getopt::Std;
+use IO::Compress::Gzip qw($GzipError);
 
 ############################
 # handle command parameters
 ############################
 getopts('i:j:o:h');
 our ( $opt_i, $opt_j, $opt_o, $opt_h );
-my $version="1.0, 2023_03_31";
+my $version="1.1, 2026_12_21";
 
 my $usage = "## Usage: joinFastqPair.pl -i <first-read> -j <second-read>
 # script version ".$version."
@@ -40,7 +43,9 @@ my $outpath = $inpath."/".$outfile;
 # IO handles
 my $seqIN1 = FASTX::Reader->new({ filename => "$first" });
 my $seqIN2 = FASTX::Reader->new({ filename => "$second" });
-open (my $seqOUT, "| gzip -c > $outpath") or die "error starting gzip $!";
+# no shell reads $outpath (#12)
+my $seqOUT = IO::Compress::Gzip->new($outpath)
+  or die "error: cannot write to $outpath: $GzipError\n";
 
 # loop through sequences and search motifs
 my $mergedseq="";
