@@ -8,6 +8,8 @@
 # print header and matching pairs to STDOUT
 #
 # Stephane Plaisance (VIB-NC) 2018/05/09; v1.0
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-21 v1.1:
+#   samtools runs with the list form of open, no shell (#12)
 # visit our Git: https://github.com/Nucleomics-VIB
 
 my $infile = $ARGV[0] || die "# please provide an input BAM file sorted in queryname order";
@@ -94,7 +96,9 @@ sub OpenSAMBAM {
     my $infile = shift;
     my $FH;
     if ($infile =~ /.sam$|.bam$/i) {
-	open( $FH, "samtools view -h -F 256 $infile | " );
+	# list form of open: no shell reads the file name (#12)
+	open( $FH, '-|', 'samtools', 'view', '-h', '-F', '256', $infile )
+	  or die("$!: cannot run samtools on $infile");
     } else {
 	die ("$!: do not recognise file type $infile");
 	# if this happens add, the file type with correct opening proc

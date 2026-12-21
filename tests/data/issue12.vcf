@@ -1,0 +1,6 @@
+##fileformat=VCFv4.2
+##source=issue12 test
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	s1	s2
+chr1	100	.	a	g	50	PASS	.	GT	0/1	0/0
+chr1	200	.	c	t	50	PASS	.	GT	1/1	0/1
+chr2	300	.	g	a	50	PASS	.	GT	0/0	0/0
