@@ -11,9 +11,11 @@
 #    uses the exit status of the command inside it.
 #
 # Usage: bash tests/test_issue9_shellcheck.sh   (from the repo root)
-# Needs: shellcheck (0.11 tested). Exit code 1 when a check fails.
+# Needs: shellcheck (0.11 tested). A verdict whose rule is unknown to the
+# installed version of it (SC2328 before 0.10) is a SKIP, not a FAIL.
+# Exit code 1 when a check fails.
 #
-# Stephane Plaisance - VIB Nucleomics Core - 2026-12-17 v1.0 (#9)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.1 (#19)
 
 set -u -o pipefail
 cd "$(dirname "$0")/.." || exit 2
@@ -46,7 +48,21 @@ if [ "$n" -eq 9 ]; then pass "$verdicts has 9 verdicts"; else bad "$verdicts has
 # So count on a copy where each such comment line is blank (line numbers stay).
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
+# A rule that is newer than shellcheck 0.9 has a sample text that it must report.
+sample() { case $1 in SC2328) printf "x=\$(echo a >/dev/null)\n" ;; esac; }
+knows() {
+  local s; s=$(sample "$1")
+  [ -n "$s" ] || return 0
+  printf '%s\n' "$s" > "$tmp/probe.sh"
+  s=$(shellcheck -f gcc "$tmp/probe.sh" 2>/dev/null)
+  grep -q "\[$1\]" <<<"$s"
+}
+sc_version=$(shellcheck --version | awk '/^version:/{print $2}')
 while read -r rule path places; do
+  if ! knows "$rule"; then
+    echo "SKIP: verdict $rule $path: shellcheck $sc_version does not know $rule"
+    continue
+  fi
   sed 's/^[[:space:]]*#[[:space:]]*shellcheck[[:space:]]\{1,\}disable=.*$//' "$path" > "$tmp/copy.sh"
   got=$(shellcheck -f gcc "$tmp/copy.sh" 2>/dev/null | grep "\[${rule}\]" | cut -d: -f2 | sort -u | grep -c .)
   if [ "$got" -eq "$places" ]; then
