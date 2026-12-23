@@ -1,0 +1,29 @@
+
+## Stats for All Molecules
+#-------------------------
+# Molecule count: 3
+# Total-bases: 2,000
+# N-bases: 20
+# molecules-length-N50 [kb]: 1.200 (1 records)
+# N50/genome length: 600.000
+# molecules-length-N90 [kb]: 0.300 (3 records)
+# N90/genome length: 150.000
+
+# quantile distribution for All molecules (3)
+variable	min	25%	median	75%	90%	max	mean
+length [kb]	0.300	0.400	0.500	0.850	1.200	1.200	0.666
+
+## Stats for filtered Molecules
+#------------------------------
+# minimum length [kb]: 0.4
+# Molecule count: 2
+# Filtered-bases: 1,700
+# N-bases: 20
+# molecules-length-N50 [kb]: 1.200 (1 records)
+# N50/genome length: 705.882
+# molecules-length-N90 [kb]: 0.500 (2 records)
+# N90/genome length: 294.118
+
+# quantile distribution for Filtered molecules (2)
+variable	min	25%	median	75%	90%	max	mean
+length [kb]	0.500	0.675	0.850	1.025	1.200	1.200	0.850

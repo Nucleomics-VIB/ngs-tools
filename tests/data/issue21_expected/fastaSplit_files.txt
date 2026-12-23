@@ -1,0 +1,2 @@
+part_01.fasta
+part_02.fasta
