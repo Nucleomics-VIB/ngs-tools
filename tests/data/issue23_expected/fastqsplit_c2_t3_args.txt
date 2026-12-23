@@ -1,0 +1,8 @@
+-i
+s_1.fastq.gz
+-o
+s_1_chunk_1.fq.gz
+-o
+s_1_chunk_2.fq.gz
+-t
+3

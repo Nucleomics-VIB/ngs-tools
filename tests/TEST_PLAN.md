@@ -2,7 +2,7 @@
 
 Index: [Levels](#levels) - [How to run](#how-to-run) - [Known limits](#known-limits) - [Follow-up issues](#follow-up-issues) - [Table: level and test of each script](#table-level-and-test-of-each-script)
 
-Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#15), v1.1: level 3 of the FASTA Perl tools (#21), v1.2: level 3 of the circular genome Perl tools (#22)
+Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#15), v1.1: level 3 of the FASTA Perl tools (#21), v1.2: level 3 of the circular genome Perl tools (#22), v1.3: level 3 of the small text shell tools (#23)
 
 This plan says how each script of the repo is tested. One command, `tests/run_all.sh`, runs all the tests that exist now. The runner checks that each script has a row in the table at the end of this file.
 
@@ -41,6 +41,7 @@ Do not name a variable `SCRIPTS`: the login profile on pacbio01 sets it. Keep te
 - On pacbio01, the fix of issue #20 links `/usr/local/bin/bgzip` and `/usr/local/bin/tabix` to htslib 1.24 in `/opt/biotools/samtools/bin`. The test of issue #13 uses a stand-in `bgzip` only when `bgzip` does not run.
 - `tests/test_issue21_fasta_tools.sh` runs each FASTA tool on an input file in the current folder only, and leaves out `fastastats.pl -x`. Bugs found while writing it: #32 (wrong N50 and N90 in `fastastats.pl`, `-x` filters on the N count) and #33 (the output path holds the input folder two times).
 - `tests/test_issue22_circ_tools.sh` turns one record for each run of `circ-perm.pl`: with two records that match, the first record sets the end of all the next records (#35). Its expected files for `addflancs2circ.pl` hold today's output, with one base too many in the front flank (#36): the fix of #36 changes `addflancs_5.fa` and `addflancs_100.fa`.
+- `tests/test_issue23_text_tools.sh` leaves out two cases of `splitreads.sh` (#38): no argument (the script does not stop), and an input with no `_1` pair suffix (wrong chunk names). It gives SKIP for `revcomp_sequence.sh` when `bash` is older than 4 (#39: the Mac `/bin/bash` 3.2 gives a wrong output with exit code 0). On the Mac, `splitreads.sh` runs with `gsplit` as `split` and a `zcat` that runs `gzip -dc`. No host has the conda env `fastqsplitter`: a stand-in checks the command that `fastqsplit.sh` makes.
 - Files that are not scripts: the headers `lib/kseq.h`, `filter_N_seq/lib/kseq.h`, `filter_N_seq/lib/kstring.h` (they build with the `.c` files), the binaries in `filter_N_seq/bin/`, the images, the Markdown files and the YAML files.
 
 ## Follow-up issues
@@ -51,7 +52,7 @@ One issue for each group of level 3. The parent is #15.
 |---|---|
 | #21 (done: `test_issue21_fasta_tools.sh`) | FASTA Perl tools: `fasta2merge.pl`, `fastaCleanHeader.pl`, `fastaConsensusFilter.pl`, `fastaSplit.pl`, `fastabreak.pl`, `fastarotate.pl`, `fastastats.pl` |
 | #22 (done: `test_issue22_circ_tools.sh`) | Circular genome Perl tools: `circ-perm.pl`, `addflancs2circ.pl` |
-| #23 | Small text shell tools: `tsv2md.sh`, `revcomp_sequence.sh`, `fastqsplit.sh`, `splitreads.sh` |
+| #23 (done: `test_issue23_text_tools.sh`) | Small text shell tools: `tsv2md.sh`, `revcomp_sequence.sh`, `fastqsplit.sh`, `splitreads.sh` |
 | #24 | Python tools: `nexus2phy.py`, `find_Nregions.py` |
 | #25 | GC and density shell tools: `gcpercent.sh`, `bed2density.sh` |
 | #26 | `filter_N_seq` (C, C++, shell) |
@@ -96,7 +97,7 @@ One issue for each group of level 3. The parent is #15.
 | `fastq2metrics.cpp` | 1 | syntax |
 | `fastq2metrics60.cpp` | 1 | syntax |
 | `fastq2motif.py` | 1 | syntax |
-| `fastqsplit.sh` | 1+3 (planned) | follow-up #23 |
+| `fastqsplit.sh` | 1+3 (done) | `test_issue23_text_tools.sh`, syntax |
 | `filter_N_seq/bin/filter_N_seq.sh` | 1+3 (planned) | follow-up #26 |
 | `filter_N_seq/filter_N_seq.c` | 1+3 (planned) | follow-up #26 |
 | `filter_N_seq/filter_N_seq.cpp` | 1+3 (planned) | follow-up #26 |
@@ -134,7 +135,7 @@ One issue for each group of level 3. The parent is #15.
 | `prep_HiFi-MAG-Pipeline.sh` | 4 (1) | syntax |
 | `prepare_eukaryome_qiime.sh` | 4 (1) | syntax |
 | `replace_quality_scores_gt.cpp` | 1 | syntax |
-| `revcomp_sequence.sh` | 1+3 (planned) | follow-up #23 |
+| `revcomp_sequence.sh` | 1+3 (done) | `test_issue23_text_tools.sh`, syntax |
 | `run_Deepvariant.sh` | 4 (1+2) | syntax and `-h` |
 | `run_GLnexus.sh` | 4 (1+2) | syntax and `-h` |
 | `run_Hap_py.sh` | 4 (1+2) | syntax and `-h` |
@@ -152,7 +153,7 @@ One issue for each group of level 3. The parent is #15.
 | `run_quast.sh` | 4 (1) | syntax |
 | `run_quast_nogenepred.sh` | 4 (1) | syntax |
 | `run_whatshap_parallel.sh` | 4 (1) | syntax |
-| `splitreads.sh` | 1+3 (planned) | follow-up #23 |
+| `splitreads.sh` | 1+3 (done) | `test_issue23_text_tools.sh`, syntax |
 | `tests/botthom_p1_check.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/botthom_scan_check.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue12_three_arg_open.sh` | 1 | this is a test (level 1 on the file itself) |
@@ -160,7 +161,7 @@ One issue for each group of level 3. The parent is #15.
 | `tests/test_issue21_fasta_tools.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue4_no_shell.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue9_shellcheck.sh` | 1 | this is a test (level 1 on the file itself) |
-| `tsv2md.sh` | 1+2+3 (planned) | follow-up #23 |
+| `tsv2md.sh` | 1+2+3 (done) | `test_issue23_text_tools.sh`, syntax and `-h` |
 | `varscan2mpileup2cns.sh` | 4 (1+2) | syntax and `-h` |
 | `varscan2mpileup2somatic.sh` | 4 (1+2) | syntax and `-h` |
 | `varscan2mpileup2trio.sh` | 4 (1+2) | syntax and `-h` |

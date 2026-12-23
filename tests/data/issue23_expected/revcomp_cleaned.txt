@@ -1,0 +1,4 @@
+Original sequence  5'→3': acgt-tt
+Reverse sequence   3'→5': tt-tgca
+Reverse complement 5'→3': aa-acgt
+Note: Input sequence was cleaned (spaces replaced with hyphens, control characters removed, U=>T).
