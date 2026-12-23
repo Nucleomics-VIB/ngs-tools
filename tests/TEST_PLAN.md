@@ -35,6 +35,7 @@ Do not name a variable `SCRIPTS`: the login profile on pacbio01 sets it. Keep te
 - `shellcheck -S error` skips the rules that `.botthom/verdicts.yaml` excuses for a file (false alarms, see the verdicts of #9). The skipped rules show in the check name.
 - `fastq2metrics.awk` starts with the note line `NOT OK - TO BE CHECKED`. This is valid awk (it is a pattern), so the syntax check passes. The code has a test in `tests/test_issue4_no_shell.sh`, which removes the first line.
 - `tests/botthom_p1_check.sh` is not a test of the runner. It needs docker over ssh. Only level 1 runs on it.
+- `tests/botthom_scan_check.sh` is not a test of the runner. It reads the live Bot'Thom database over ssh (read-only). Only level 1 runs on it. Run it by hand after a merge: exit 0 means the scan of `origin/main` shows no open CRITICAL, HIGH or MEDIUM Finding.
 - Level 2 leaves out `get_ENSembl_ref.sh` and `run_Hifiasm_meta.sh`: both check for tools before they read `-h`, so the result depends on the host. `download_Refseq_NR.sh`, `fastaSplit.pl`, `splitreads.sh`, the `run_quast*.sh` scripts and `run_whatshap_parallel.sh` do not handle `-h`.
 - `tests/test_issue9_shellcheck.sh` fails on pacbio01 because shellcheck 0.9.0 does not know SC2328 (issue #19). The runner reports this FAIL. It does not hide it.
 - On pacbio01, `bgzip` does not start (libcrypto.so.1.1 is missing, issue #20).
@@ -151,6 +152,7 @@ One issue for each group of level 3. The parent is #15.
 | `run_whatshap_parallel.sh` | 4 (1) | syntax |
 | `splitreads.sh` | 1+3 (planned) | follow-up #23 |
 | `tests/botthom_p1_check.sh` | 1 | this is a test (level 1 on the file itself) |
+| `tests/botthom_scan_check.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue12_three_arg_open.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue13_no_shell_seqio.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue4_no_shell.sh` | 1 | this is a test (level 1 on the file itself) |
