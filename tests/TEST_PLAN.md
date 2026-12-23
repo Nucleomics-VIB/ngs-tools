@@ -2,7 +2,7 @@
 
 Index: [Levels](#levels) - [How to run](#how-to-run) - [Known limits](#known-limits) - [Follow-up issues](#follow-up-issues) - [Table: level and test of each script](#table-level-and-test-of-each-script)
 
-Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#15)
+Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#15), v1.1: level 3 of the FASTA Perl tools (#21)
 
 This plan says how each script of the repo is tested. One command, `tests/run_all.sh`, runs all the tests that exist now. The runner checks that each script has a row in the table at the end of this file.
 
@@ -39,6 +39,7 @@ Do not name a variable `SCRIPTS`: the login profile on pacbio01 sets it. Keep te
 - Level 2 leaves out `get_ENSembl_ref.sh` and `run_Hifiasm_meta.sh`: both check for tools before they read `-h`, so the result depends on the host. `download_Refseq_NR.sh`, `fastaSplit.pl`, `splitreads.sh`, the `run_quast*.sh` scripts and `run_whatshap_parallel.sh` do not handle `-h`.
 - `tests/test_issue9_shellcheck.sh` prints a SKIP line for each SC2328 verdict when shellcheck is older than 0.10 (pacbio01 has 0.9.0, which does not know SC2328). The test probes the installed shellcheck with a sample first (issue #19).
 - On pacbio01, the fix of issue #20 links `/usr/local/bin/bgzip` and `/usr/local/bin/tabix` to htslib 1.24 in `/opt/biotools/samtools/bin`. The test of issue #13 uses a stand-in `bgzip` only when `bgzip` does not run.
+- `tests/test_issue21_fasta_tools.sh` runs each FASTA tool on an input file in the current folder only, and leaves out `fastastats.pl -x`. Bugs found while writing it: #32 (wrong N50 and N90 in `fastastats.pl`, `-x` filters on the N count) and #33 (the output path holds the input folder two times).
 - Files that are not scripts: the headers `lib/kseq.h`, `filter_N_seq/lib/kseq.h`, `filter_N_seq/lib/kstring.h` (they build with the `.c` files), the binaries in `filter_N_seq/bin/`, the images, the Markdown files and the YAML files.
 
 ## Follow-up issues
@@ -47,7 +48,7 @@ One issue for each group of level 3. The parent is #15.
 
 | Issue | Group |
 |---|---|
-| #21 | FASTA Perl tools: `fasta2merge.pl`, `fastaCleanHeader.pl`, `fastaConsensusFilter.pl`, `fastaSplit.pl`, `fastabreak.pl`, `fastarotate.pl`, `fastastats.pl` |
+| #21 (done: `test_issue21_fasta_tools.sh`) | FASTA Perl tools: `fasta2merge.pl`, `fastaCleanHeader.pl`, `fastaConsensusFilter.pl`, `fastaSplit.pl`, `fastabreak.pl`, `fastarotate.pl`, `fastastats.pl` |
 | #22 | Circular genome Perl tools: `circ-perm.pl`, `addflancs2circ.pl` |
 | #23 | Small text shell tools: `tsv2md.sh`, `revcomp_sequence.sh`, `fastqsplit.sh`, `splitreads.sh` |
 | #24 | Python tools: `nexus2phy.py`, `find_Nregions.py` |
@@ -82,13 +83,13 @@ One issue for each group of level 3. The parent is #15.
 | `create_xenome-idx_all.sh` | 4 (1) | syntax |
 | `download_Refseq_NR.sh` | 4 (1) | `test_issue9_shellcheck.sh`, syntax |
 | `fasta2consensus.sh` | 4 (1+2) | syntax and `-h` |
-| `fasta2merge.pl` | 1+2+3 (planned) | follow-up #21 |
-| `fastaCleanHeader.pl` | 1+2+3 (planned) | `test_issue13_no_shell_seqio.sh`, follow-up #21 |
-| `fastaConsensusFilter.pl` | 1+2+3 (planned) | follow-up #21 |
-| `fastaSplit.pl` | 1+3 (planned) | `test_issue4_no_shell.sh`, follow-up #21 |
-| `fastabreak.pl` | 1+2+3 (planned) | follow-up #21 |
-| `fastarotate.pl` | 1+2+3 (planned) | follow-up #21 |
-| `fastastats.pl` | 1+2+3 (planned) | `test_issue12_three_arg_open.sh`, `test_issue13_no_shell_seqio.sh`, follow-up #21 |
+| `fasta2merge.pl` | 1+2+3 (done) | `test_issue21_fasta_tools.sh`, syntax and `-h` |
+| `fastaCleanHeader.pl` | 1+2+3 (done) | `test_issue13_no_shell_seqio.sh`, `test_issue21_fasta_tools.sh`, syntax and `-h` |
+| `fastaConsensusFilter.pl` | 1+2+3 (done) | `test_issue21_fasta_tools.sh`, syntax and `-h` |
+| `fastaSplit.pl` | 1+3 (done) | `test_issue4_no_shell.sh`, `test_issue21_fasta_tools.sh`, syntax |
+| `fastabreak.pl` | 1+2+3 (done) | `test_issue21_fasta_tools.sh`, syntax and `-h` |
+| `fastarotate.pl` | 1+2+3 (done) | `test_issue21_fasta_tools.sh`, syntax and `-h` |
+| `fastastats.pl` | 1+2+3 (done) | `test_issue12_three_arg_open.sh`, `test_issue13_no_shell_seqio.sh`, `test_issue21_fasta_tools.sh`, syntax and `-h` |
 | `fastp_benchmark.sh` | 4 (1) | syntax |
 | `fastq2metrics.awk` | 1+3 (done) | `test_issue4_no_shell.sh`, syntax |
 | `fastq2metrics.cpp` | 1 | syntax |
@@ -155,6 +156,7 @@ One issue for each group of level 3. The parent is #15.
 | `tests/botthom_scan_check.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue12_three_arg_open.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue13_no_shell_seqio.sh` | 1 | this is a test (level 1 on the file itself) |
+| `tests/test_issue21_fasta_tools.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue4_no_shell.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tests/test_issue9_shellcheck.sh` | 1 | this is a test (level 1 on the file itself) |
 | `tsv2md.sh` | 1+2+3 (planned) | follow-up #23 |

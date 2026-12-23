@@ -1,0 +1,3 @@
+c1 unknown first contig => c1|unknown|first|contig
+c2 unknown second contig here => c2|unknown|second|contig|here
+c3 unknown  => c3|unknown|
