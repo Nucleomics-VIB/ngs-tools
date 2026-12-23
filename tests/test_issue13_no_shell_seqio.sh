@@ -68,8 +68,9 @@ if grep -nE -- '-file[[:space:]]*=>' "$scripts/fastaCleanHeader.pl" "$scripts/fa
   ko "a Bio::SeqIO -file value is left in the scripts"
 else ok "no Bio::SeqIO -file value in the scripts"; fi
 
-# bgzip must run. When it does not (pacbio01 lacks libcrypto.so.1.1 for it),
-# a stand-in "bgzip" that runs gzip -c checks the pipe code; the test says so.
+# bgzip must run. When it does not (pacbio01 had this until issue #20: it now
+# links to htslib 1.24), a stand-in "bgzip" that runs gzip -c checks the pipe
+# code on such a host; the test says so.
 bgz_note=
 if ! { have bgzip && echo x | bgzip -c > /dev/null 2>&1; }; then
   if have gzip; then
