@@ -149,7 +149,6 @@ varscan2mpileup2trio.sh 0
 fasta2merge.pl nz
 fastaCleanHeader.pl nz
 fastaConsensusFilter.pl nz
-fastaSplit.pl nz
 fastabreak.pl nz
 fastarotate.pl nz
 fastastats.pl nz
