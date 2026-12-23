@@ -38,7 +38,7 @@ Do not name a variable `SCRIPTS`: the login profile on pacbio01 sets it. Keep te
 - `tests/botthom_scan_check.sh` is not a test of the runner. It reads the live Bot'Thom database over ssh (read-only). Only level 1 runs on it. Run it by hand after a merge: exit 0 means the scan of `origin/main` shows no open CRITICAL, HIGH or MEDIUM Finding.
 - Level 2 leaves out `get_ENSembl_ref.sh` and `run_Hifiasm_meta.sh`: both check for tools before they read `-h`, so the result depends on the host. `download_Refseq_NR.sh`, `fastaSplit.pl`, `splitreads.sh`, the `run_quast*.sh` scripts and `run_whatshap_parallel.sh` do not handle `-h`.
 - `tests/test_issue9_shellcheck.sh` fails on pacbio01 because shellcheck 0.9.0 does not know SC2328 (issue #19). The runner reports this FAIL. It does not hide it.
-- On pacbio01, `bgzip` does not start (libcrypto.so.1.1 is missing, issue #20).
+- On pacbio01, the fix of issue #20 links `/usr/local/bin/bgzip` and `/usr/local/bin/tabix` to htslib 1.24 in `/opt/biotools/samtools/bin`. The test of issue #13 uses a stand-in `bgzip` only when `bgzip` does not run.
 - Files that are not scripts: the headers `lib/kseq.h`, `filter_N_seq/lib/kseq.h`, `filter_N_seq/lib/kstring.h` (they build with the `.c` files), the binaries in `filter_N_seq/bin/`, the images, the Markdown files and the YAML files.
 
 ## Follow-up issues
