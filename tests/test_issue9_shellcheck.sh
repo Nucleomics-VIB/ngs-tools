@@ -41,9 +41,14 @@ done
 # 3: every verdict matches what shellcheck reports now
 verdicts=.botthom/verdicts.yaml
 n=$(grep -c '^  - rule:' "$verdicts")
-if [ "$n" -eq 8 ]; then pass "$verdicts has 8 verdicts"; else bad "$verdicts has $n verdicts, expected 8"; fi
+if [ "$n" -eq 9 ]; then pass "$verdicts has 9 verdicts"; else bad "$verdicts has $n verdicts, expected 9"; fi
+# Bot'Thom ignores "# shellcheck disable=" comments and counts one place per line.
+# So count on a copy where each such comment line is blank (line numbers stay).
+tmp=$(mktemp -d) || exit 2
+trap 'rm -rf "$tmp"' EXIT
 while read -r rule path places; do
-  got=$(shellcheck -f gcc "$path" 2>/dev/null | grep -c "\[${rule}\]")
+  sed 's/^[[:space:]]*#[[:space:]]*shellcheck[[:space:]]\{1,\}disable=.*$//' "$path" > "$tmp/copy.sh"
+  got=$(shellcheck -f gcc "$tmp/copy.sh" 2>/dev/null | grep "\[${rule}\]" | cut -d: -f2 | sort -u | grep -c .)
   if [ "$got" -eq "$places" ]; then
     pass "verdict $rule $path: $got place(s)"
   else

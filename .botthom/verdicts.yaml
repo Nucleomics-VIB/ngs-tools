@@ -33,3 +33,8 @@ verdicts:
     path: "run_mm2PMDeepvariant.sh"
     places: 1
     reason: "The flagged text is pasted tool help placed after exit 0 at the end of the script, so bash never reads it and the script runs fine."
+  - rule: "SC2328"
+    path: "tests/test_issue9_shellcheck.sh"
+    places: 1
+    reason: "The test runs the makeENSref.sh pattern on purpose to prove that the exit status is used; a disable comment already marks it. (ai-skills#821)"
+    tool: "shellcheck"
