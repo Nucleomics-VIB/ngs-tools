@@ -1,0 +1,5 @@
+Original sequence  5'→3': cgaccwgcggarggatcatta
+Reverse sequence   3'→5': attactaggraggcgwccagc
+Reverse complement 5'→3': taatgatccytccgcwggtcg
+
+Note: This sequence contains IUPAC ambiguity codes.
