@@ -2,7 +2,7 @@
 
 Index: [Levels](#levels) - [How to run](#how-to-run) - [Known limits](#known-limits) - [Follow-up issues](#follow-up-issues) - [Table: level and test of each script](#table-level-and-test-of-each-script)
 
-Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#15), v1.1: level 3 of the FASTA Perl tools (#21)
+Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#15), v1.1: level 3 of the FASTA Perl tools (#21), v1.2: level 3 of the circular genome Perl tools (#22)
 
 This plan says how each script of the repo is tested. One command, `tests/run_all.sh`, runs all the tests that exist now. The runner checks that each script has a row in the table at the end of this file.
 
@@ -40,6 +40,7 @@ Do not name a variable `SCRIPTS`: the login profile on pacbio01 sets it. Keep te
 - `tests/test_issue9_shellcheck.sh` prints a SKIP line for each SC2328 verdict when shellcheck is older than 0.10 (pacbio01 has 0.9.0, which does not know SC2328). The test probes the installed shellcheck with a sample first (issue #19).
 - On pacbio01, the fix of issue #20 links `/usr/local/bin/bgzip` and `/usr/local/bin/tabix` to htslib 1.24 in `/opt/biotools/samtools/bin`. The test of issue #13 uses a stand-in `bgzip` only when `bgzip` does not run.
 - `tests/test_issue21_fasta_tools.sh` runs each FASTA tool on an input file in the current folder only, and leaves out `fastastats.pl -x`. Bugs found while writing it: #32 (wrong N50 and N90 in `fastastats.pl`, `-x` filters on the N count) and #33 (the output path holds the input folder two times).
+- `tests/test_issue22_circ_tools.sh` turns one record for each run of `circ-perm.pl`: with two records that match, the first record sets the end of all the next records (#35). Its expected files for `addflancs2circ.pl` hold today's output, with one base too many in the front flank (#36): the fix of #36 changes `addflancs_5.fa` and `addflancs_100.fa`.
 - Files that are not scripts: the headers `lib/kseq.h`, `filter_N_seq/lib/kseq.h`, `filter_N_seq/lib/kstring.h` (they build with the `.c` files), the binaries in `filter_N_seq/bin/`, the images, the Markdown files and the YAML files.
 
 ## Follow-up issues
@@ -49,7 +50,7 @@ One issue for each group of level 3. The parent is #15.
 | Issue | Group |
 |---|---|
 | #21 (done: `test_issue21_fasta_tools.sh`) | FASTA Perl tools: `fasta2merge.pl`, `fastaCleanHeader.pl`, `fastaConsensusFilter.pl`, `fastaSplit.pl`, `fastabreak.pl`, `fastarotate.pl`, `fastastats.pl` |
-| #22 | Circular genome Perl tools: `circ-perm.pl`, `addflancs2circ.pl` |
+| #22 (done: `test_issue22_circ_tools.sh`) | Circular genome Perl tools: `circ-perm.pl`, `addflancs2circ.pl` |
 | #23 | Small text shell tools: `tsv2md.sh`, `revcomp_sequence.sh`, `fastqsplit.sh`, `splitreads.sh` |
 | #24 | Python tools: `nexus2phy.py`, `find_Nregions.py` |
 | #25 | GC and density shell tools: `gcpercent.sh`, `bed2density.sh` |
@@ -67,7 +68,7 @@ One issue for each group of level 3. The parent is #15.
 | `Unite_classify_ITS.sh` | 4 (1+2) | syntax and `-h` |
 | `Unite_classify_ITS_bck.sh` | 4 (1+2) | syntax and `-h` |
 | `VCF_to_PCA.R` | 1 | syntax |
-| `addflancs2circ.pl` | 1+3 (planned) | follow-up #22 |
+| `addflancs2circ.pl` | 1+3 (done) | `test_issue22_circ_tools.sh`, syntax |
 | `asm2cvg.sh` | 4 (1+2) | `test_issue9_shellcheck.sh`, syntax and `-h` |
 | `asm2dotplot.sh` | 4 (1+2) | syntax and `-h` |
 | `asm2mosaic.r` | 1 | syntax |
@@ -76,7 +77,7 @@ One issue for each group of level 3. The parent is #15.
 | `bed2density.sh` | 1+3 (planned) | follow-up #25 |
 | `blast_assembly2NT.sh` | 4 (1) | `test_issue9_shellcheck.sh`, syntax |
 | `buildContrifugeDB.sh` | 4 (1) | syntax |
-| `circ-perm.pl` | 1+3 (planned) | follow-up #22 |
+| `circ-perm.pl` | 1+3 (done) | `test_issue22_circ_tools.sh`, syntax |
 | `cmpasm2vcf.sh` | 4 (1+2) | syntax and `-h` |
 | `compare_all2all.sh` | 4 (1) | syntax |
 | `consensusQualFilter.sh` | 1+3 (done) | `test_issue4_no_shell.sh`, syntax |
