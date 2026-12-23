@@ -6,6 +6,10 @@
 # supports compressed files (zip, gzip, bgzip)
 # requires BioPerl and bgzip to save compressed
 # v1.1 further clean after delimiter
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.2:
+#   no shell reads a file name: list-form open for input, bgzip output
+#   through a list-form pipe into a file that Perl opens;
+#   .bz2 input now runs bzip2 -dc (it ran bgzip -c, which compresses) (#13)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
@@ -41,13 +45,14 @@ defined($opt_h) && die $usage."\n";
 my @header = "";
 
 # process multifasta
-my $seq_in = OpenArchiveFile($infile);
-my $seq_out;
+my ($seq_in, $in_fh) = OpenArchiveFile($infile);
+my ($seq_out, $out_fh);
 if ( defined($zipit) ) {
-	$seq_out = Bio::SeqIO -> new( -format => 'Fasta', -file => "|bgzip -c >$outfile.fa.gz" );
+	$out_fh = OpenBgzipOutput("$outfile.fa.gz");
 } else {
-	$seq_out = Bio::SeqIO -> new( -format => 'Fasta', -file => ">$outfile.fa" );
+	open($out_fh, '>', "$outfile.fa") or die "Error: cannot write to $outfile.fa: $!\n";
 }
+$seq_out = Bio::SeqIO -> new( -format => 'Fasta', -fh => $out_fh );
 
 while ( my $seq = $seq_in->next_seq() ) {
 	my $curname;
@@ -76,28 +81,52 @@ while ( my $seq = $seq_in->next_seq() ) {
 	$seq_out->write_seq($seq); 
 	}
 
+# close the handles and check that the child programs ended well
+# (Bio::SeqIO closes a handle too when it is freed, so close the handles first)
+close($in_fh) or die "Error: reading $infile ended with an error: $! $?\n";
+close($out_fh) or die "Error: writing the output ended with an error: $! $?\n";
 undef $seq_in;
+undef $seq_out;
 
 exit 0;
 
 #### Subs ####
 sub OpenArchiveFile {
+    # No shell reads the file name: plain files use a three-argument open,
+    # compressed files use the list form of a pipe open (#13).
     my $infile = shift;
-    my $FH;
-    if ($infile =~ /.fa$|.fasta$|.fna$/i) {
-    $FH = Bio::SeqIO -> new(-file => "$infile", -format => 'Fasta');
+    # a name that starts with "-" must not read as an option
+    my $path = ($infile =~ /^-/) ? "./$infile" : $infile;
+    my $fh;
+    if ($infile =~ /\.(?:fa|fasta|fna)$/i) {
+        open($fh, '<', $path) or die "Error: cannot read $infile: $!\n";
     }
-    elsif ($infile =~ /.fa.bz2$|.fasta.bz2$|.fna.bz2$/i) {
-    $FH = Bio::SeqIO -> new(-file => "bgzip -c $infile | ", -format => 'Fasta');
+    elsif ($infile =~ /\.(?:fa|fasta|fna)\.bz2$/i) {
+        open($fh, '-|', 'bzip2', '-dc', '--', $path) or die "Error: cannot run bzip2 on $infile: $!\n";
     }
-    elsif ($infile =~ /.fa.gz$|.fasta.gz|.fna.gz/i) {
-    $FH = Bio::SeqIO -> new(-file => "gzip -cd $infile | ", -format => 'Fasta');
+    elsif ($infile =~ /\.(?:fa|fasta|fna)\.gz$/i) {
+        open($fh, '-|', 'gzip', '-cd', '--', $path) or die "Error: cannot run gzip on $infile: $!\n";
     }
-    elsif ($infile =~ /.fa.zip$|.fasta.zip$|.fna.zip$/i) {
-    $FH = Bio::SeqIO -> new(-file => "unzip -p $infile | ", -format => 'Fasta');
+    elsif ($infile =~ /\.(?:fa|fasta|fna)\.zip$/i) {
+        open($fh, '-|', 'unzip', '-p', $path) or die "Error: cannot run unzip on $infile: $!\n";
     } else {
-	die ("$!: do not recognise file type $infile");
-	# if this happens add, the file type with correct opening proc
+        die "Error: do not recognise file type $infile\n";
+        # if this happens add, the file type with correct opening proc
     }
-    return $FH;
+    my $FH = Bio::SeqIO -> new( -fh => $fh, -format => 'Fasta' );
+    return ($FH, $fh);
+}
+
+sub OpenBgzipOutput {
+    # bgzip -c reads the pipe and writes to a file that Perl opened.
+    # List-form exec: no shell sees the file name.
+    my $file = shift;
+    open(my $out, '>', $file) or die "Error: cannot write to $file: $!\n";
+    my $pid = open(my $pipe, '|-') // die "Error: cannot fork: $!\n";
+    if ($pid == 0) {
+        open(STDOUT, '>&', $out) or die "Error: cannot redirect to $file: $!\n";
+        exec('bgzip', '-c') or die "Error: cannot run bgzip: $!\n";
+    }
+    close($out);
+    return $pipe;
 }
