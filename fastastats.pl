@@ -8,6 +8,9 @@
 # added NXX/tot metrics (2017/05/08)
 # Stephane Plaisance - VIB Nucleomics Core - 2026-12-21 v1.2:
 #   three-argument open; the script stops when it cannot write the report (#12)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.3:
+#   no shell reads the input file name (list-form open, Bio::SeqIO -fh);
+#   .bz2 input now runs bzip2 -dc (it ran bgzip -c, which compresses) (#13)
 # visit our Git: https://github.com/BITS-VIB
 
 use strict;
@@ -18,7 +21,7 @@ use Bio::SeqIO;
 use Statistics::Descriptive;
 use POSIX qw(strftime);
 
-my $version = 1.2;
+my $version = 1.3;
 my $date = strftime "%m/%d/%Y", localtime;
 
 ############################
@@ -56,7 +59,7 @@ my $outbase = basename( $infile, @sufx );
 my $outfile = $inpath . "/" . $outbase . "_stats.txt";
 
 # open stream 
-my $in = OpenArchiveFile($infile);
+my ($in, $inh) = OpenArchiveFile($infile);
 open(OUT, '>', $outfile) or die "Error: cannot write to $outfile: $!\n";
 
 # working variables
@@ -191,30 +194,36 @@ print STDOUT join( "\n", @result ) . "\n";
 # echo to file
 print OUT join( "\n", @result ) . "\n";
 close OUT;
+close($inh) or warn "Warning: reading $infile ended with an error: $! $?\n";
 
 exit 0;
 
 ##################
 
 sub OpenArchiveFile {
+    # No shell reads the file name: plain files use a three-argument open,
+    # compressed files use the list form of a pipe open (#13).
     my $infile = shift;
-    my $FH;
-    if ($infile =~ /.fa$|.fasta$|.fna$/i) {
-    $FH = Bio::SeqIO -> new( -file => "$infile", -format => 'Fasta' );
+    # a name that starts with "-" must not read as an option
+    my $path = ($infile =~ /^-/) ? "./$infile" : $infile;
+    my $fh;
+    if ($infile =~ /\.(?:fa|fasta|fna)$/i) {
+        open($fh, '<', $path) or die "Error: cannot read $infile: $!\n";
     }
-    elsif ($infile =~ /.fa.bz2$|.fasta.bz2$|.fna.bz2$/i) {
-    $FH = Bio::SeqIO -> new( -file => "bgzip -c $infile |", -format => 'Fasta' );
+    elsif ($infile =~ /\.(?:fa|fasta|fna)\.bz2$/i) {
+        open($fh, '-|', 'bzip2', '-dc', '--', $path) or die "Error: cannot run bzip2 on $infile: $!\n";
     }
-    elsif ($infile =~ /.fa.gz$|.fasta.gz|.fna.gz/i) {
-    $FH = Bio::SeqIO -> new( -file => "gzip -cd $infile |", -format => 'Fasta' );
+    elsif ($infile =~ /\.(?:fa|fasta|fna)\.gz$/i) {
+        open($fh, '-|', 'gzip', '-cd', '--', $path) or die "Error: cannot run gzip on $infile: $!\n";
     }
-    elsif ($infile =~ /.fa.zip$|.fasta.zip$|.fna.zip$/i) {
-    $FH = Bio::SeqIO -> new( -file => "unzip -p $infile | ", -format => 'Fasta' );
+    elsif ($infile =~ /\.(?:fa|fasta|fna)\.zip$/i) {
+        open($fh, '-|', 'unzip', '-p', $path) or die "Error: cannot run unzip on $infile: $!\n";
     } else {
-	die ("$!: do not recognise file type $infile");
-	# if this happens add, the file type with correct opening proc
+        die "Error: do not recognise file type $infile\n";
+        # if this happens add, the file type with correct opening proc
     }
-    return $FH;
+    my $FH = Bio::SeqIO -> new( -fh => $fh, -format => 'Fasta' );
+    return ($FH, $fh);
 }
 
 sub get_N50 {
