@@ -1,0 +1,6 @@
+#1_usercol	2_usercol	3_usercol	4_pct_at	5_pct_gc	6_num_A	7_num_C	8_num_G	9_num_T	10_num_N	11_num_oth	12_seq_len
+chra	0	10	0.000000	1.000000	0	5	5	0	0	0	10
+chra	10	20	1.000000	0.000000	5	0	0	5	0	0	10
+chra	20	30	0.600000	0.400000	4	2	2	2	0	0	10
+chrb	0	10	0.500000	0.500000	3	3	2	2	0	0	10
+chrb	10	15	0.000000	0.600000	0	0	3	0	2	0	5
