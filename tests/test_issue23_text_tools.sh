@@ -20,11 +20,6 @@
 #                        When the env exists, the real tool runs, and the test
 #                        checks that the chunks hold all the reads.
 #
-# Known bugs, kept out of the test:
-#   - splitreads.sh does not stop with no argument ("return" outside a
-#     function), and an input with no "_1" pair suffix gives chunk files with
-#     a wrong name that are not compressed (issue #38).
-#
 # Test data is lower case: the commit hook reads upper case DNA as keys.
 # revcomp_sequence.sh prints upper case DNA: the test changes the sequences of
 # its output to lower case before the compare, and checks the case apart.
@@ -35,7 +30,7 @@
 # Needs:  bash and gzip. The exit code is 1 when a check FAILS.
 # On pacbio01 run it with:  bash -lc 'bash tests/test_issue23_text_tools.sh'
 #
-# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1 (#23, #39)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.2 (#23, #39, #38)
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -178,6 +173,37 @@ else
   rc_is "splitreads.sh <reads_1.fastq.gz>" "$work/srdef" 0
   if [ -f "$work/srdef/s_000_1.fq.gz" ]; then gzip -dc "$work/srdef/s_000_1.fq.gz" > "$work/srdef/s_000_1.fq"; fi
   same "splitreads.sh <reads_1.fastq.gz>: one chunk s_000_1.fq.gz" "$data/issue23_reads.fq" "$work/srdef/s_000_1.fq"
+
+  # 3c. no argument (issue #38): usage text, exit code 1, no file, no wait
+  # for input (stdin is /dev/null; "timeout" is used when the host has it)
+  mkdir -p "$work/srnone"
+  if has timeout; then tmo="timeout 20"; else tmo=""; fi
+  (cd "$work/srnone" && PATH="$gnu:$PATH" $tmo bash "$scripts/splitreads.sh" < /dev/null > out.txt 2> err.txt; echo $? > rc.txt)
+  rc_is "splitreads.sh with no argument" "$work/srnone" 1
+  if grep -q '^# splitreads <reads.fastq.gz>' "$work/srnone/out.txt" && ! grep -q '\\n' "$work/srnone/out.txt"; then
+    ok "splitreads.sh with no argument: usage text, no literal \\n"
+  else ko "splitreads.sh with no argument: no usage text, or a literal \\n"; sed 's/^/     /' "$work/srnone/out.txt" | head -5; fi
+  if grep -q 'splitting' "$work/srnone/out.txt" || [ -n "$(ls "$work/srnone" | grep -v -e '^out.txt$' -e '^err.txt$' -e '^rc.txt$')" ]; then
+    ko "splitreads.sh with no argument: it ran a command or made a file"
+  else ok "splitreads.sh with no argument: no command, no file"; fi
+
+  # 3d. a name with no pair suffix (issue #38): s_000.fq.gz, s_001.fq.gz, ...
+  # that are real gzip files
+  mkdir -p "$work/srnp"; gzip -c "$data/issue23_reads.fq" > "$work/srnp/s.fastq.gz"
+  PATH="$gnu:$PATH" run srnp splitreads.sh s.fastq.gz 2
+  rc_is "splitreads.sh <reads.fastq.gz> 2 (no pair suffix)" "$work/srnp" 0
+  names=$(cd "$work/srnp" && ls | grep -v -e '^s\.fastq\.gz$' -e '^out.txt$' -e '^err.txt$' -e '^rc.txt$' | tr '\n' ' ')
+  if [ "$names" = "s_000.fq.gz s_001.fq.gz s_002.fq.gz " ]; then ok "splitreads.sh <reads.fastq.gz> 2: chunk names s_000.fq.gz s_001.fq.gz s_002.fq.gz"
+  else ko "splitreads.sh <reads.fastq.gz> 2: chunk names '$names'"; fi
+  : > "$work/srnp/all.fq"
+  for c in 000 001 002; do
+    f="$work/srnp/s_${c}.fq.gz"
+    if [ -f "$f" ] && gzip -t "$f" 2> /dev/null; then
+      ok "splitreads.sh <reads.fastq.gz> 2: s_${c}.fq.gz is a gzip file"
+      gzip -dc "$f" >> "$work/srnp/all.fq"
+    else ko "splitreads.sh <reads.fastq.gz> 2: s_${c}.fq.gz is missing or not a gzip file"; fi
+  done
+  same "splitreads.sh <reads.fastq.gz> 2: the chunks hold all the reads" "$data/issue23_reads.fq" "$work/srnp/all.fq"
 fi
 
 # 4. fastqsplit.sh --------------------------------------------------------------
