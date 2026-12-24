@@ -5,15 +5,12 @@
 #   circ-perm.pl, addflancs2circ.pl
 #
 # The expected files were computed by hand from tests/data/issue22_one.fa
-# (30 bp) and tests/data/issue22_two.fa, and the current code gives the same
-# output on pacbio01 (BioPerl 1.6.924), 2026-12-23.
+# (30 bp), issue22_two.fa and issue22_flank_two.fa (25 bp and 42 bp), and the
+# code gives the same output on pacbio01 (BioPerl 1.6.924).
 #
 # Known bugs, kept out of the test or kept as they are today:
 #   - circ-perm.pl keeps the end of the first record for the next records
 #     (issue #35). The test never turns two records in one run.
-#   - addflancs2circ.pl puts one base too many in the front flank (issue #36).
-#     The expected files hold today's output: "-flank 5" gives 6 front bases.
-#     The fix of #36 changes addflancs_5.fa and addflancs_100.fa.
 #
 # Test data is lower case: the commit hook reads upper case DNA as keys.
 #
@@ -24,7 +21,7 @@
 #         SKIPPED. The exit code is 1 when a check FAILS.
 # On pacbio01 run it with:  bash -lc 'bash tests/test_issue22_circ_tools.sh'
 #
-# Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#22)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1 (#22, #36)
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -104,7 +101,7 @@ else
   ko "circ-perm.pl with no -split: exit code $rc, usage text or output file not as expected"
 fi
 
-# 7. addflancs2circ.pl -flank 5: flank + sequence + flank (#36: 6 front bases)
+# 7. addflancs2circ.pl -flank 5: flank + sequence + flank (#36: 5 front bases)
 run af5 issue22_one.fa addflancs2circ.pl -in issue22_one.fa -out af5.fa -flank 5
 rc_is "addflancs2circ.pl -flank 5" "$work/af5" 0
 same "addflancs2circ.pl -flank 5: record with flanks" "$exp/addflancs_5.fa" "$work/af5/af5.fa"
@@ -114,6 +111,27 @@ same "addflancs2circ.pl -flank 5: stdout line" "$exp/addflancs_5_stdout.txt" "$w
 run af100 issue22_one.fa addflancs2circ.pl -in issue22_one.fa -out af.fa -flank 100
 rc_is "addflancs2circ.pl -flank 100" "$work/af100" 0
 same "addflancs2circ.pl -flank 100: 15 bp flanks" "$exp/addflancs_100.fa" "$work/af100/af.fa"
+
+# 9. two records, the short one (25 bp, odd length) first, -flank 20: the first
+#    flank is 12 (half of 25, a whole number), the second record is 42 bp and
+#    keeps the flank 20. A flank that leaks from record 1 to record 2 gives 12.
+run aftwo issue22_flank_two.fa addflancs2circ.pl -in issue22_flank_two.fa -out aftwo.fa -flank 20
+rc_is "addflancs2circ.pl -flank 20, two records" "$work/aftwo" 0
+same "addflancs2circ.pl -flank 20, two records: 12 and 20 bp flanks" "$exp/addflancs_two_20.fa" "$work/aftwo/aftwo.fa"
+# both flanks have the length that the new id names (the id says N, the
+# record is the sequence length plus 2 * N)
+len_ok=1
+for want in "s1 25 12" "s2 42 20"; do
+  read -r rid rlen rfl <<< "$want"
+  got=$(awk -v id="$rid" '/^>/{on=(index($0,">" id ".with-")==1); next} on{n+=length($0)} END{print n+0}' "$work/aftwo/aftwo.fa")
+  [ "$got" -eq $(( rlen + 2 * rfl )) ] || { len_ok=0; echo "     $rid: $got bases, expected $(( rlen + 2 * rfl ))"; }
+done
+if [ "$len_ok" = 1 ] && grep -q '^>s1.with-12bps-flanks$' "$work/aftwo/aftwo.fa" \
+   && grep -q '^>s2.with-20bps-flanks$' "$work/aftwo/aftwo.fa"; then
+  ok "addflancs2circ.pl: each record is its length plus 2 flanks of the length in its id"
+else
+  ko "addflancs2circ.pl: a flank does not have the length that its id names"
+fi
 
 echo "pass: $pass  fail: $fail  skip: $skip"
 [ "$fail" -eq 0 ]
