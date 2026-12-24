@@ -44,6 +44,7 @@ Do not name a variable `SCRIPTS`: the login profile on pacbio01 sets it. Keep te
 - `tests/test_issue23_text_tools.sh` leaves out two cases of `splitreads.sh` (#38): no argument (the script does not stop), and an input with no `_1` pair suffix (wrong chunk names). It gives SKIP for `revcomp_sequence.sh` when `bash` is older than 4. When `/bin/bash` is older than 4 (the Mac), it checks that the script stops with a message on stderr and exit code 1 (#39). On the Mac, `splitreads.sh` runs with `gsplit` as `split` and a `zcat` that runs `gzip -dc`. No host has the conda env `fastqsplitter`: a stand-in checks the command that `fastqsplit.sh` makes.
 - `tests/test_issue24_python_tools.sh` gives SKIP for `find_Nregions.py` when python3 has no Biopython (the MacPorts python3 on the Mac). `find_Nregions.py` finds only upper case `N`: the test writes an upper case copy of its lower case FASTA file in a temp folder. It leaves out two cases of `nexus2phy.py` (#48): a taxon on the line of the closing `;` is dropped, and a file with no matrix gives a traceback.
 - `tests/test_issue25_gc_density.sh` gives SKIP for the runs on small data when `bioawk`, `bedtools` or `gawk` is missing (the Mac). No host has `igvtools`: a stand-in writes its arguments, and the test checks the command that `gcpercent.sh` makes. It leaves out three defects (#50): the `.igv` files have no header row, `bed2density.sh` with a BED file of 3 columns exits 0 with an empty track, and `gcpercent.sh` with no `-i` stops before its message.
+- `tests/test_issue26_filter_n_seq.sh` builds the 3 `filter_N_seq` programs from source in a temp folder (SKIP when `gcc`, `g++` or zlib is missing) and runs them and `filter_N_seq/bin/filter_N_seq.sh`. It does not run the binaries in `filter_N_seq/bin/`. The tool finds only upper case `N`: the test writes upper case copies of its lower case FASTA file and expected files. The shell script drops a record with no sequence and removes the input extension from the output names: it has its own expected file. It leaves out the defects of #52: with a missing input file, the C and C++ programs still make two empty output files, and the shell script writes its messages to stdout.
 - Files that are not scripts: the headers `lib/kseq.h`, `filter_N_seq/lib/kseq.h`, `filter_N_seq/lib/kstring.h` (they build with the `.c` files), the binaries in `filter_N_seq/bin/`, the images, the Markdown files and the YAML files.
 
 ## Follow-up issues
@@ -57,7 +58,7 @@ One issue for each group of level 3. The parent is #15.
 | #23 (done: `test_issue23_text_tools.sh`) | Small text shell tools: `tsv2md.sh`, `revcomp_sequence.sh`, `fastqsplit.sh`, `splitreads.sh` |
 | #24 (done: `test_issue24_python_tools.sh`) | Python tools: `nexus2phy.py`, `find_Nregions.py` |
 | #25 (done: `test_issue25_gc_density.sh`) | GC and density shell tools: `gcpercent.sh`, `bed2density.sh` |
-| #26 | `filter_N_seq` (C, C++, shell) |
+| #26 (done: `test_issue26_filter_n_seq.sh`) | `filter_N_seq` (C, C++, shell) |
 
 ## Table: level and test of each script
 
@@ -100,10 +101,10 @@ One issue for each group of level 3. The parent is #15.
 | `fastq2metrics60.cpp` | 1 | syntax |
 | `fastq2motif.py` | 1 | syntax |
 | `fastqsplit.sh` | 1+3 (done) | `test_issue23_text_tools.sh`, syntax |
-| `filter_N_seq/bin/filter_N_seq.sh` | 1+3 (planned) | follow-up #26 |
-| `filter_N_seq/filter_N_seq.c` | 1+3 (planned) | follow-up #26 |
-| `filter_N_seq/filter_N_seq.cpp` | 1+3 (planned) | follow-up #26 |
-| `filter_N_seq/filter_N_seq2.cpp` | 1+3 (planned) | follow-up #26 |
+| `filter_N_seq/bin/filter_N_seq.sh` | 1+3 (done) | `test_issue26_filter_n_seq.sh`, syntax |
+| `filter_N_seq/filter_N_seq.c` | 1+3 (done) | `test_issue26_filter_n_seq.sh`, syntax |
+| `filter_N_seq/filter_N_seq.cpp` | 1+3 (done) | `test_issue26_filter_n_seq.sh`, syntax |
+| `filter_N_seq/filter_N_seq2.cpp` | 1+3 (done) | `test_issue26_filter_n_seq.sh`, syntax |
 | `filter_pe_fastp_sequential.sh` | 4 (1) | syntax |
 | `filtermappings.pl` | 1+3 (done) | `test_issue12_three_arg_open.sh`, syntax |
 | `find_Nregions.py` | 1+3 (done) | `test_issue24_python_tools.sh`, syntax |

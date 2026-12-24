@@ -1,0 +1,13 @@
+>s1 mixed, two lines
+acgtnnnn
+nnnnacgt
+>s2 only n, two lines
+nnnnnnnn
+nnnn
+>s3
+--..--nn
+>s4 no sequence
+>s5 clean
+acgtacgt
+>s6 last, only n
+nnnn
