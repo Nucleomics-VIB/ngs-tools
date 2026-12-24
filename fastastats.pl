@@ -11,6 +11,9 @@
 # Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.3:
 #   no shell reads the input file name (list-form open, Bio::SeqIO -fh);
 #   .bz2 input now runs bzip2 -dc (it ran bgzip -c, which compresses) (#13)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.4:
+#   N50 and N90 sum the lengths only (the sum also added the 50 or 90);
+#   -x tests the length, not the N count; the report prints -x as given, in kb (#32)
 # visit our Git: https://github.com/BITS-VIB
 
 use strict;
@@ -21,7 +24,7 @@ use Bio::SeqIO;
 use Statistics::Descriptive;
 use POSIX qw(strftime);
 
-my $version = 1.3;
+my $version = 1.4;
 my $date = strftime "%m/%d/%Y", localtime;
 
 ############################
@@ -90,7 +93,7 @@ while ( my $seq = $in->next_seq() ) {
 # Create filtered molecule subsets
 ###################################
 
-my @filtered = grep { $_->[0] >= $minlen*1000 && $_->[1] <= $maxlen*1000 } @BigArray;
+my @filtered = grep { $_->[0] >= $minlen*1000 && $_->[0] <= $maxlen*1000 } @BigArray;
 my $filteredpc = sprintf( "%.1f", 100 * scalar(@filtered) / scalar(@BigArray) );
 
 ##################
@@ -164,7 +167,7 @@ push( @result, $length );
 push( @result, "\n## Stats for filtered Molecules");
 push( @result, "#------------------------------");
 push( @result, "# minimum length [kb]: " . $minlen );
-push( @result, "# maximum length [kb]: " . sprintf( "%.3f", $maxlen / 1000 ) );
+push( @result, "# maximum length [kb]: " . $maxlen );
 push( @result, "# Molecule count: " . scalar(@filtered) );
 push( @result, "# Filtered-bases: " . $lenfltf );
 push( @result, "# N-bases: " . $nflt );
@@ -226,28 +229,12 @@ sub OpenArchiveFile {
     return ($FH, $fh);
 }
 
-sub get_N50 {
-    my @sort = sort { $b <=> $a } @_;
-    my $totsum;
-    map { $totsum += $_ } @_;
-    my $cumsum = 0;     # cumulative sum
-    my $ranknum = 0;    # sorted rank
-    foreach my $curlength (@sort) {
-        $cumsum += $curlength;
-        $ranknum++;
-        if ( $cumsum >= $totsum / 2 ) {
-            return ($curlength, $ranknum);
-            last;
-        }
-    }
-}
-
 sub get_NXX {
 	my ( $lim, @data ) = @_;
 	my $xx = 100/$lim; # 50 => 2
     my @sort = sort { $b <=> $a } @data;
     my $totsum;
-    map { $totsum += $_ } @_;
+    $totsum += $_ for @data;
     my $cumsum = 0;     # cumulative sum
     my $ranknum = 0;    # sorted rank
     foreach my $curlength (@sort) {
