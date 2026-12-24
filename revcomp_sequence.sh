@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # revcomp_sequence.sh - DNA sequence manipulation tool
 # 
@@ -23,9 +23,18 @@
 # Usage: ./revcomp_sequence.sh "ACGTNRYSWKMBDHV"
 #
 # Author: SP@NC (email nucleomics@vib.be)
-# Version: 1.0
+# Version: 1.1
 # inspired by https://github.com/vmikk/NextITS/blob/main/bin/convert_IUPAC.sh (by @vmikk) 
 # Date: June 17, 2025
+# Update: 2026-12-24 v1.1 (#39): stop with a clear message under bash 3.2
+#   (the Mac /bin/bash). The script needs bash 4 or newer.
+
+# The script needs bash 4 or newer (declare -A, ${var^^}).
+# This test uses only syntax that bash 3.2 can read.
+if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
+  echo "revcomp_sequence.sh needs bash 4 or newer (this is bash $BASH_VERSION)" >&2
+  exit 1
+fi
 
 # Define IUPAC complement mapping
 declare -A complement_map

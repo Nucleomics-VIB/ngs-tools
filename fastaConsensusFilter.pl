@@ -7,6 +7,9 @@
 # save only filtered subset to a new file
 #
 # Stephane Plaisance (VIB-NC+BITS) 2020/06/11; v1.0
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1:
+#   the default output is in the input folder (the folder was in the path two times);
+#   -o is used as given; -m 0 is accepted (#33)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
@@ -24,12 +27,12 @@ $|=1;
 ############################
 getopts('i:m:o:h');
 our ( $opt_i, $opt_m, $opt_o, $opt_h );
-my $version="1.0, 2021_12_30";
+my $version="1.1, 2026_12_24";
 
 my $usage = "## Usage: fastaConsensusFilter.pl <-i fasta-file> <-m minimum % capital Bases>
 # script version ".$version."
 # Additional optional parameters are:
-# <-o prefix for output (default to <inputname>_gt<min>pc.fa)>
+# <-o output file (default <inputname>_gt<min>pc.fa in the input folder)>
 # <-h to display this help>";
 
 defined($opt_h) && die $usage . "\n";
@@ -38,12 +41,16 @@ defined($opt_h) && die $usage . "\n";
 my $inpath = $opt_i || die $usage . "\n";
 my @sufx = ( ".fa", ".fasta", ".fsa" );
 my ($name,$path,$suffix) = fileparse($inpath,@sufx);
-my $min = $opt_m || die $usage . "\n";
+my $min = $opt_m;
+defined($min) || die $usage . "\n";
+$min =~ m/^\d+(\.\d+)?$/ && $min <= 100 || die "# -m must be a number from 0 to 100\n";
 
-my $defout = $path."/".$name."_gt".$min."pc.fa";
+my $defout = $path.$name."_gt".$min."pc.fa";
 my $outname = defined($opt_o)?$opt_o:$defout;
-my $outpath = $path."/".$outname;
+my $outpath = $outname;
 (my $outpathbad = $outpath) =~ s/\.fa$/_bad\.fa/;
+# an output name without .fa must not get the same name for the bad records
+$outpathbad eq $outpath and $outpathbad .= "_bad.fa";
 
 # IO handles
 my $seqIN = Bio::SeqIO->new(-file => "$inpath", -format=>"Fasta");
