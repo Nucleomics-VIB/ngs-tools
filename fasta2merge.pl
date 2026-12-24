@@ -5,6 +5,9 @@
 # required for the abacas.pl -r input 
 #
 # Stephane Plaisance (VIB-NC+BITS) 2017/09/05; v1.0
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1:
+#   the default output merged-<name> is in the input folder (the folder was in the
+#   name two times) (#33)
 #
 # visit our Git: https://github.com/Nucleomics-VIB
 
@@ -19,23 +22,22 @@ use Getopt::Std;
 ############################
 getopts('i:o:h');
 our ( $opt_i, $opt_o, $opt_h );
-my $version="1.0, 2017_09_05";
+my $version="1.1, 2026_12_24";
 
 my $usage = "## Usage: fasta2merge.pl <-i fasta-file>
 # script version ".$version."
 # Additional optional parameters are:
-# <-o prefix for output (default to merged-<inputname>.fasta)>
+# <-o output file (default merged-<inputname> in the input folder)>
 # <-h to display this help>";
 
 my $infile = $opt_i || die $usage . "\n";
-my $outfile = defined($opt_o)?$opt_o:"merged-".$infile;
 defined($opt_h) && die $usage . "\n";
 
 # handle IO
 my $inpath = dirname($infile);
 my @sufx = ( ".fa", ".fasta", ".fsa" );
 my $name = basename( $infile, @sufx );
-my $outpath = $inpath."/".$outfile;
+my $outpath = defined($opt_o) ? $opt_o : $inpath."/merged-".basename($infile);
 
 # IO handles
 my $seqIN = Bio::SeqIO->new(-file => $infile, -format=>"Fasta");
