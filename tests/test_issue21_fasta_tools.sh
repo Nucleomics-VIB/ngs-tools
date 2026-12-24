@@ -16,9 +16,10 @@
 #   - fastaConsensusFilter.pl needs upper case letters: the test makes them
 #     when it runs, and compares the output in lower case.
 #   - fastastats.pl gets long sequences, made when the test runs. With these
-#     lengths, N50 and N90 are the same in the current code and in correct
-#     code (issue #32: the sums also add the 50 or 90). The test does not use
-#     -x and leaves out the "maximum length" line (both wrong, issue #32).
+#     lengths, N50 and N90 were right also in the old code (the sums added
+#     the 50 or 90, which only matters on short data). The report check
+#     leaves out the "maximum length" line: section 9 (issue #32) checks it,
+#     N50 and N90 on tiny data, and -x, against values computed by hand.
 #     It loads the stand-in of tests/lib/ for Statistics::Descriptive.
 #
 # Usage:  bash tests/test_issue21_fasta_tools.sh
@@ -28,6 +29,8 @@
 #         SKIPPED. The exit code is 1 when a check FAILS.
 # On pacbio01 run it with:  bash -lc 'bash tests/test_issue21_fasta_tools.sh'
 #
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.2: section 9, N50,
+#   N90 and -x of fastastats.pl on tiny data, values by hand (#32)
 # Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1: section 8, the
 #   subfolder, absolute path, -o, 0 and past-the-end cases (#33)
 # Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#21)
@@ -144,7 +147,7 @@ same "fastaSplit.pl 2: stdout" "$exp/fastaSplit_stdout.txt" "$work/split/out.txt
 d="$work/stats"; mkdir -p "$d"
 perl -e 'my %s = (s1 => "acgt" x 300, s2 => ("acgt" x 120) . ("n" x 20), s3 => "ggcc" x 75);
   for (sort keys %s) { print ">$_\n"; print "$1\n" while $s{$_} =~ /(.{1,60})/g }' > "$d/long.fa"
-# line 1 has the date and line 2 the file name; the "maximum length" line is wrong (#32)
+# line 1 has the date and line 2 the file name; the "maximum length" line is checked in section 9 (#32)
 report() { [ -f "$1" ] && tail -n +3 "$1" | grep -v '^# maximum length'; }
 (cd "$d" && perl -I "$stand_ins" "$scripts/fastastats.pl" -i long.fa > out.txt 2> err.txt; echo $? > rc.txt)
 rc_is "fastastats.pl" "$d" 0
@@ -258,6 +261,43 @@ else
   ko "fastarotate.pl -b 99 (past the end): exit code $rc and no 'break is further' error"
 fi
 none "fastarotate.pl -b 99: no output file left" "$p33/sub/issue21_circ_rotate-99.fa"
+
+# 9. fastastats.pl: N50, N90 and -x on tiny data, values by hand (issue #32) ----
+# issue32_nxx.fa has records of 8, 6, 4 and 2 bp (total 20); -m 0 keeps all.
+#   N50: half is 10; 8 is not enough, 8+6=14 is: N50 = 6 bp in 2 records; 6/20 = 300.000
+#   N90: 18;         8+6+4=18 is enough:          N90 = 4 bp in 3 records; 4/20 = 200.000
+# -x 0.006 keeps records up to 6 bp (6, 4, 2; total 12; the 8 bp record goes):
+#   N50: 6;     6 is enough:     N50 = 6 bp in 1 record;  6/12 = 500.000
+#   N90: 10.8;  6+4+2=12 needed: N90 = 2 bp in 3 records; 2/12 = 166.667
+# The old code filtered on the N count (0 here), so -x kept all 4 records.
+d="$work/nxx"; mkdir -p "$d"; cp "$data/issue32_nxx.fa" "$d/"
+(cd "$d" && perl -I "$stand_ins" "$scripts/fastastats.pl" -i issue32_nxx.fa -m 0 > out.txt 2> err.txt; echo $? > rc.txt)
+rc_is "fastastats.pl N50/N90" "$d" 0
+want() { # name file text: the report must have this line
+  if [ -f "$2" ] && [ "$(grep -cxF -- "$3" "$2")" -ge 1 ]; then ok "$1"
+  else ko "$1: no line '$3'"; fi
+}
+r="$d/issue32_nxx_stats.txt"
+# the report has two N50 lines: the first is for all records, the last for the filtered set
+nxx() { [ -f "$r" ] && grep -F -- "$1" "$r" | sed -n "$2p"; }
+for part in 1 2; do # both parts are the same without -x
+  [ "$(nxx 'molecules-length-N50' $part)" = "# molecules-length-N50 [kb]: 0.006 (2 records)" ] \
+    && ok "fastastats.pl N50 part $part: 0.006 kb, 2 records" || ko "fastastats.pl N50 part $part: not 0.006 kb (2 records)"
+  [ "$(nxx 'molecules-length-N90' $part)" = "# molecules-length-N90 [kb]: 0.004 (3 records)" ] \
+    && ok "fastastats.pl N90 part $part: 0.004 kb, 3 records" || ko "fastastats.pl N90 part $part: not 0.004 kb (3 records)"
+done
+want "fastastats.pl N50/genome length" "$r" "# N50/genome length: 300.000"
+want "fastastats.pl N90/genome length" "$r" "# N90/genome length: 200.000"
+(cd "$d" && perl -I "$stand_ins" "$scripts/fastastats.pl" -i issue32_nxx.fa -m 0 -x 0.006 > out_x.txt 2> err_x.txt)
+want "fastastats.pl -x: the maximum is printed as given (kb)" "$r" "# maximum length [kb]: 0.006"
+want "fastastats.pl -x: the 8 bp record goes" "$r" "# Filtered-bases: 12"
+[ "$(grep -c '^# Molecule count: 3$' "$r")" -eq 1 ] \
+  && ok "fastastats.pl -x: 3 records stay" || ko "fastastats.pl -x: not 3 records in the filtered set"
+[ "$(nxx 'molecules-length-N50' 2)" = "# molecules-length-N50 [kb]: 0.006 (1 records)" ] \
+  && ok "fastastats.pl -x: N50 of the filtered set is 0.006 kb, 1 record" || ko "fastastats.pl -x: N50 of the filtered set is wrong"
+[ "$(nxx 'molecules-length-N90' 2)" = "# molecules-length-N90 [kb]: 0.002 (3 records)" ] \
+  && ok "fastastats.pl -x: N90 of the filtered set is 0.002 kb, 3 records" || ko "fastastats.pl -x: N90 of the filtered set is wrong"
+want "fastastats.pl -x: N90/filtered length" "$r" "# N90/genome length: 166.667"
 
 echo "pass: $pass  fail: $fail  skip: $skip"
 [ "$fail" -eq 0 ]
