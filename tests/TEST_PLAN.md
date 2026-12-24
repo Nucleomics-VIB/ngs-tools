@@ -30,6 +30,15 @@ The runner prints PASS, FAIL or SKIP for each check, then the totals. It exits w
 
 Do not name a variable `SCRIPTS`: the login profile on pacbio01 sets it. Keep test sequences in lower case: the commit hook reads upper case DNA as keys.
 
+## After a merge
+
+1. About 10 minutes after a merge to main, run `bash tests/botthom_scan_check.sh` on the Mac.
+   Exit 2 means the scan is not there yet. Run it again later.
+   Exit 0 means the scan is clean.
+2. Run the full suite on pacbio01 from a copy of main. Make the copy with `git archive`, in a new folder in `/tmp`. Run `bash -lc 'bash tests/run_all.sh'` in that folder.
+   Expect 0 FAIL.
+3. The owner removes the copy folders in `/tmp` on pacbio01. A hook blocks `rm` over ssh for the agent.
+
 ## Known limits
 
 - `shellcheck -S error` skips the rules that `.botthom/verdicts.yaml` excuses for a file (false alarms, see the verdicts of #9). The skipped rules show in the check name.
