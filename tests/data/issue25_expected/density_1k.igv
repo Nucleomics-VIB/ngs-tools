@@ -1,0 +1,5 @@
+#track name=issue25_features_1k_density autoScale=on graphType=bar color=255,0,0
+chr1	0	1000	1k_density	3
+chr1	1000	2000	1k_density	1
+chr1	3000	3500	1k_density	1
+chr2	1000	1200	1k_density	1

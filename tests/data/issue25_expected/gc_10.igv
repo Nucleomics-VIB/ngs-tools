@@ -1,0 +1,5 @@
+chra	0	10	GCpc_10bps	1.000000
+chra	10	20	GCpc_10bps	0.000000
+chra	20	30	GCpc_10bps	0.400000
+chrb	0	10	GCpc_10bps	0.500000
+chrb	10	15	GCpc_10bps	0.600000

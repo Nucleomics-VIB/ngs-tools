@@ -1,0 +1,8 @@
+toTDF
+-z
+5
+-f
+min,max,mean
+./issue25_genome-gcpercent/issue25_genome_GC_10.igv
+./issue25_genome-gcpercent/issue25_genome_GC_10.tdf
+issue25_genome.fa

@@ -2,7 +2,7 @@
 
 Index: [Levels](#levels) - [How to run](#how-to-run) - [Known limits](#known-limits) - [Follow-up issues](#follow-up-issues) - [Table: level and test of each script](#table-level-and-test-of-each-script)
 
-Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#15), v1.1: level 3 of the FASTA Perl tools (#21), v1.2: level 3 of the circular genome Perl tools (#22), v1.3: level 3 of the small text shell tools (#23), v1.4: level 3 of the Python tools (#24)
+Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#15), v1.1: level 3 of the FASTA Perl tools (#21), v1.2: level 3 of the circular genome Perl tools (#22), v1.3: level 3 of the small text shell tools (#23), v1.4: level 3 of the Python tools (#24), v1.5: level 3 of the GC and density shell tools (#25)
 
 This plan says how each script of the repo is tested. One command, `tests/run_all.sh`, runs all the tests that exist now. The runner checks that each script has a row in the table at the end of this file.
 
@@ -43,6 +43,7 @@ Do not name a variable `SCRIPTS`: the login profile on pacbio01 sets it. Keep te
 - `tests/test_issue22_circ_tools.sh` turns one record for each run of `circ-perm.pl`: with two records that match, the first record sets the end of all the next records (#35). Its expected files for `addflancs2circ.pl` hold the correct flanks (fixed in #36), with a check of two records of different lengths, the short one first.
 - `tests/test_issue23_text_tools.sh` leaves out two cases of `splitreads.sh` (#38): no argument (the script does not stop), and an input with no `_1` pair suffix (wrong chunk names). It gives SKIP for `revcomp_sequence.sh` when `bash` is older than 4. When `/bin/bash` is older than 4 (the Mac), it checks that the script stops with a message on stderr and exit code 1 (#39). On the Mac, `splitreads.sh` runs with `gsplit` as `split` and a `zcat` that runs `gzip -dc`. No host has the conda env `fastqsplitter`: a stand-in checks the command that `fastqsplit.sh` makes.
 - `tests/test_issue24_python_tools.sh` gives SKIP for `find_Nregions.py` when python3 has no Biopython (the MacPorts python3 on the Mac). `find_Nregions.py` finds only upper case `N`: the test writes an upper case copy of its lower case FASTA file in a temp folder. It leaves out two cases of `nexus2phy.py` (#48): a taxon on the line of the closing `;` is dropped, and a file with no matrix gives a traceback.
+- `tests/test_issue25_gc_density.sh` gives SKIP for the runs on small data when `bioawk`, `bedtools` or `gawk` is missing (the Mac). No host has `igvtools`: a stand-in writes its arguments, and the test checks the command that `gcpercent.sh` makes. It leaves out three defects (#50): the `.igv` files have no header row, `bed2density.sh` with a BED file of 3 columns exits 0 with an empty track, and `gcpercent.sh` with no `-i` stops before its message.
 - Files that are not scripts: the headers `lib/kseq.h`, `filter_N_seq/lib/kseq.h`, `filter_N_seq/lib/kstring.h` (they build with the `.c` files), the binaries in `filter_N_seq/bin/`, the images, the Markdown files and the YAML files.
 
 ## Follow-up issues
@@ -55,7 +56,7 @@ One issue for each group of level 3. The parent is #15.
 | #22 (done: `test_issue22_circ_tools.sh`) | Circular genome Perl tools: `circ-perm.pl`, `addflancs2circ.pl` |
 | #23 (done: `test_issue23_text_tools.sh`) | Small text shell tools: `tsv2md.sh`, `revcomp_sequence.sh`, `fastqsplit.sh`, `splitreads.sh` |
 | #24 (done: `test_issue24_python_tools.sh`) | Python tools: `nexus2phy.py`, `find_Nregions.py` |
-| #25 | GC and density shell tools: `gcpercent.sh`, `bed2density.sh` |
+| #25 (done: `test_issue25_gc_density.sh`) | GC and density shell tools: `gcpercent.sh`, `bed2density.sh` |
 | #26 | `filter_N_seq` (C, C++, shell) |
 
 ## Table: level and test of each script
@@ -76,7 +77,7 @@ One issue for each group of level 3. The parent is #15.
 | `asm2mosaic.r` | 1 | syntax |
 | `asm2mosaic_old.r` | 1 | syntax |
 | `bcftoolsParallel.sh` | 4 (1+2) | `test_issue9_shellcheck.sh`, syntax and `-h` |
-| `bed2density.sh` | 1+3 (planned) | follow-up #25 |
+| `bed2density.sh` | 1+3 (done) | `test_issue25_gc_density.sh`, syntax |
 | `blast_assembly2NT.sh` | 4 (1) | `test_issue9_shellcheck.sh`, syntax |
 | `buildContrifugeDB.sh` | 4 (1) | syntax |
 | `circ-perm.pl` | 1+3 (done) | `test_issue22_circ_tools.sh`, syntax |
@@ -106,7 +107,7 @@ One issue for each group of level 3. The parent is #15.
 | `filter_pe_fastp_sequential.sh` | 4 (1) | syntax |
 | `filtermappings.pl` | 1+3 (done) | `test_issue12_three_arg_open.sh`, syntax |
 | `find_Nregions.py` | 1+3 (done) | `test_issue24_python_tools.sh`, syntax |
-| `gcpercent.sh` | 1+2+3 (planned) | follow-up #25 |
+| `gcpercent.sh` | 1+2+3 (done) | `test_issue25_gc_density.sh`, syntax and `-h` |
 | `genmap_mappability.sh` | 4 (1+2) | syntax and `-h` |
 | `gepard_plot.sh` | 4 (1+2) | syntax and `-h` |
 | `getCosmic.sh` | 4 (1) | syntax |
