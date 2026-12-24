@@ -7,8 +7,10 @@
 #
 # The expected files come from the current code, run on pacbio01
 # (BioPerl 1.6.924) on 2026-12-23. Each value was also checked by hand.
-# Each script runs in its own temp folder, with an input file name in that
-# folder: an input in another folder fails today (issue #33).
+# Sections 1 to 7 run each script in its own temp folder, with an input file
+# name in that folder. Section 8 (issue #33) runs the scripts on an input in a
+# subfolder and on an absolute path, and checks -o, the value 0 and a break past
+# the end.
 #
 # Test data is lower case: the commit hook reads upper case DNA as keys.
 #   - fastaConsensusFilter.pl needs upper case letters: the test makes them
@@ -26,6 +28,8 @@
 #         SKIPPED. The exit code is 1 when a check FAILS.
 # On pacbio01 run it with:  bash -lc 'bash tests/test_issue21_fasta_tools.sh'
 #
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1: section 8, the
+#   subfolder, absolute path, -o, 0 and past-the-end cases (#33)
 # Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#21)
 
 set -u
@@ -150,6 +154,110 @@ same "fastastats.pl: report" "$exp/fastastats_report.txt" "$d/report.txt"
 (cd "$d" && perl -I "$stand_ins" "$scripts/fastastats.pl" -i long.fa -m 0.4 > out_m.txt 2> err_m.txt)
 report "$d/long_stats.txt" > "$d/report_m.txt"
 same "fastastats.pl -m 0.4: report" "$exp/fastastats_report_m0.4.txt" "$d/report_m.txt"
+
+# 8. input in a subfolder, input with an absolute path, -o, -b 0 / -m 0 (issue #33) --
+# The output must be next to the input, with the input folder in the path one time.
+mkdir -p "$work/p33/sub"
+cp "$data/issue21_multi.fa" "$data/issue21_circ.fa" "$work/p33/sub/"
+# cons.fa from section 4
+cp "$work/cons/cons.fa" "$work/p33/sub/"
+p33="$work/p33"
+# runp <script> <args...>: run in $p33 (stdout to out33.txt, stderr to err33.txt)
+runp() { local s=$1; shift; (cd "$p33" && perl "$scripts/$s" "$@" > out33.txt 2> err33.txt; echo $? > rc33.txt); }
+rcp() { # name code
+  local rc; rc=$(cat "$p33/rc33.txt" 2> /dev/null)
+  if [ "$rc" = "$2" ]; then ok "$1: exit code $2"
+  else ko "$1: exit code ${rc:-none}, expected $2"; sed 's/^/     /' "$p33/err33.txt" | head -5; fi
+}
+none() { # name file: the file must not exist
+  if [ ! -e "$2" ]; then ok "$1"; else ko "$1: the file $(basename "$2") exists"; fi
+}
+cons_lc() { [ -f "$1" ] && lower "$1" > "$1.lc"; echo "$1.lc"; }
+
+# relative path in a subfolder
+runp fasta2merge.pl -i sub/issue21_multi.fa
+rcp "fasta2merge.pl sub/x.fa" 0
+same "fasta2merge.pl sub/x.fa: output next to the input" "$exp/fasta2merge_merged.fa" "$p33/sub/merged-issue21_multi.fa"
+runp fastabreak.pl -i sub/issue21_circ.fa -b 12
+rcp "fastabreak.pl sub/x.fa" 0
+same "fastabreak.pl sub/x.fa: output next to the input" "$exp/fastabreak_12.fa" "$p33/sub/issue21_circ_break-12.fa"
+runp fastarotate.pl -i sub/issue21_circ.fa -b 12
+rcp "fastarotate.pl sub/x.fa" 0
+same "fastarotate.pl sub/x.fa: output next to the input" "$exp/fastarotate_12.fa" "$p33/sub/issue21_circ_rotate-12.fa"
+runp fastaConsensusFilter.pl -i sub/cons.fa -m 50
+rcp "fastaConsensusFilter.pl sub/x.fa" 0
+same "fastaConsensusFilter.pl sub/x.fa: good records" "$exp/fastaConsensusFilter_lc_cons_gt50pc.fa" "$(cons_lc "$p33/sub/cons_gt50pc.fa")"
+same "fastaConsensusFilter.pl sub/x.fa: bad records" "$exp/fastaConsensusFilter_lc_cons_gt50pc_bad.fa" "$(cons_lc "$p33/sub/cons_gt50pc_bad.fa")"
+none "no output in a doubled folder (sub/sub)" "$p33/sub/sub"
+rm -f "$p33"/sub/merged-* "$p33"/sub/*_break-* "$p33"/sub/*_rotate-* "$p33"/sub/*_gt*
+
+# absolute path
+runp fasta2merge.pl -i "$p33/sub/issue21_multi.fa"
+rcp "fasta2merge.pl absolute path" 0
+same "fasta2merge.pl absolute path: output next to the input" "$exp/fasta2merge_merged.fa" "$p33/sub/merged-issue21_multi.fa"
+runp fastabreak.pl -i "$p33/sub/issue21_circ.fa" -b 12
+rcp "fastabreak.pl absolute path" 0
+same "fastabreak.pl absolute path: output next to the input" "$exp/fastabreak_12.fa" "$p33/sub/issue21_circ_break-12.fa"
+runp fastarotate.pl -i "$p33/sub/issue21_circ.fa" -b 12
+rcp "fastarotate.pl absolute path" 0
+same "fastarotate.pl absolute path: output next to the input" "$exp/fastarotate_12.fa" "$p33/sub/issue21_circ_rotate-12.fa"
+runp fastaConsensusFilter.pl -i "$p33/sub/cons.fa" -m 50
+rcp "fastaConsensusFilter.pl absolute path" 0
+same "fastaConsensusFilter.pl absolute path: good records" "$exp/fastaConsensusFilter_lc_cons_gt50pc.fa" "$(cons_lc "$p33/sub/cons_gt50pc.fa")"
+same "fastaConsensusFilter.pl absolute path: bad records" "$exp/fastaConsensusFilter_lc_cons_gt50pc_bad.fa" "$(cons_lc "$p33/sub/cons_gt50pc_bad.fa")"
+rm -f "$p33"/sub/merged-* "$p33"/sub/*_break-* "$p33"/sub/*_rotate-* "$p33"/sub/*_gt*
+
+# -o is the path as given: the input folder is not added
+mkdir -p "$p33/outdir"
+runp fasta2merge.pl -i sub/issue21_multi.fa -o outdir/m.fa
+same "fasta2merge.pl -o: output at the given path" "$exp/fasta2merge_merged.fa" "$p33/outdir/m.fa"
+runp fastabreak.pl -i sub/issue21_circ.fa -b 12 -o outdir/b.fa
+same "fastabreak.pl -o: output at the given path" "$exp/fastabreak_12.fa" "$p33/outdir/b.fa"
+runp fastarotate.pl -i sub/issue21_circ.fa -b 12 -o outdir/r.fa
+same "fastarotate.pl -o: output at the given path" "$exp/fastarotate_12.fa" "$p33/outdir/r.fa"
+runp fastaConsensusFilter.pl -i sub/cons.fa -m 50 -o outdir/c.fa
+same "fastaConsensusFilter.pl -o: good records at the given path" "$exp/fastaConsensusFilter_lc_cons_gt50pc.fa" "$(cons_lc "$p33/outdir/c.fa")"
+same "fastaConsensusFilter.pl -o: bad records at the given path" "$exp/fastaConsensusFilter_lc_cons_gt50pc_bad.fa" "$(cons_lc "$p33/outdir/c_bad.fa")"
+none "-o: nothing written in the input folder" "$p33/sub/c.fa"
+
+# the value 0 is accepted
+runp fastaConsensusFilter.pl -i sub/cons.fa -m 0
+rcp "fastaConsensusFilter.pl -m 0" 0
+# every record has at least 0 % upper case: all 4 records are kept, none is bad
+if [ "$(grep -c '^>' "$p33/sub/cons_gt0pc.fa" 2> /dev/null)" = 4 ] && [ "$(grep -c '^>' "$p33/sub/cons_gt0pc_bad.fa" 2> /dev/null)" = 0 ]; then
+  ok "fastaConsensusFilter.pl -m 0: all 4 records are kept"
+else
+  ko "fastaConsensusFilter.pl -m 0: expected 4 good records and 0 bad records"
+fi
+runp fastarotate.pl -i sub/issue21_circ.fa -b 0
+rcp "fastarotate.pl -b 0" 0
+# a rotation by 0 keeps the sequence (the header gets a "rotated_at_0" note)
+# (the output has one line, the input has three: join the lines)
+if [ "$(grep -v '^>' "$p33/sub/issue21_circ_rotate-0.fa" 2> /dev/null | tr -d '\n')" = "$(grep -v '^>' "$data/issue21_circ.fa" | tr -d '\n')" ]; then
+  ok "fastarotate.pl -b 0: the sequence is unchanged"
+else
+  ko "fastarotate.pl -b 0: the sequence changed or there is no output"
+fi
+runp fastabreak.pl -i sub/issue21_circ.fa -b 0
+rc=$(cat "$p33/rc33.txt")
+if [ "$rc" -ne 0 ] && ! grep -q 'Usage' "$p33/err33.txt" && grep -q 'not inside the sequence' "$p33/err33.txt"; then
+  ok "fastabreak.pl -b 0: a range error, not the usage text"
+else
+  ko "fastabreak.pl -b 0: exit code $rc, expected a range error"
+fi
+none "fastabreak.pl -b 0: no output file left" "$p33/sub/issue21_circ_break-0.fa"
+
+# a break past the end leaves no output file
+runp fastabreak.pl -i sub/issue21_circ.fa -b 99
+none "fastabreak.pl -b 99: no output file left" "$p33/sub/issue21_circ_break-99.fa"
+runp fastarotate.pl -i sub/issue21_circ.fa -b 99
+rc=$(cat "$p33/rc33.txt")
+if [ "$rc" -ne 0 ] && grep -q 'break is further than the sequence end' "$p33/err33.txt"; then
+  ok "fastarotate.pl -b 99 (past the end): stops with an error"
+else
+  ko "fastarotate.pl -b 99 (past the end): exit code $rc and no 'break is further' error"
+fi
+none "fastarotate.pl -b 99: no output file left" "$p33/sub/issue21_circ_rotate-99.fa"
 
 echo "pass: $pass  fail: $fail  skip: $skip"
 [ "$fail" -eq 0 ]
