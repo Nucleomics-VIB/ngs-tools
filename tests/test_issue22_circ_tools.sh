@@ -8,9 +8,9 @@
 # (30 bp), issue22_two.fa and issue22_flank_two.fa (25 bp and 42 bp), and the
 # code gives the same output on pacbio01 (BioPerl 1.6.924).
 #
-# Known bugs, kept out of the test or kept as they are today:
-#   - circ-perm.pl keeps the end of the first record for the next records
-#     (issue #35). The test never turns two records in one run.
+# Issue #35: circ-perm.pl computes the end position for each record. Checks 10
+# to 13 turn two records of different lengths (25 bp and 8 bp, both orders) and
+# use -id alone.
 #
 # Test data is lower case: the commit hook reads upper case DNA as keys.
 #
@@ -21,7 +21,7 @@
 #         SKIPPED. The exit code is 1 when a check FAILS.
 # On pacbio01 run it with:  bash -lc 'bash tests/test_issue22_circ_tools.sh'
 #
-# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1 (#22, #36)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.2 (#22, #36, #35)
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -132,6 +132,37 @@ if [ "$len_ok" = 1 ] && grep -q '^>s1.with-12bps-flanks$' "$work/aftwo/aftwo.fa"
 else
   ko "addflancs2circ.pl: a flank does not have the length that its id names"
 fi
+
+# 10. two records, short (8 bp) then long (25 bp): both are turned (#35: the
+#     end of record 1 was used for record 2, so the long record lost bases)
+run cpsl issue35_short_long.fa circ-perm.pl -in issue35_short_long.fa -out cp.fa -split 4
+rc_is "circ-perm.pl -split 4, short then long" "$work/cpsl" 0
+same "circ-perm.pl -split 4, short then long: both records turned" "$exp/circperm_short_long_4.fa" "$work/cpsl/cp.fa"
+[ ! -s "$work/cpsl/err.txt" ] && ok "circ-perm.pl short then long: no message on stderr" \
+  || { ko "circ-perm.pl short then long: message on stderr"; sed 's/^/     /' "$work/cpsl/err.txt" | head -5; }
+
+# 11. two records, long (25 bp) then short (8 bp): no error on the short record
+run cpls issue35_long_short.fa circ-perm.pl -in issue35_long_short.fa -out cp.fa -split 4
+rc_is "circ-perm.pl -split 4, long then short" "$work/cpls" 0
+same "circ-perm.pl -split 4, long then short: both records turned" "$exp/circperm_long_short_4.fa" "$work/cpls/cp.fa"
+[ ! -s "$work/cpls/err.txt" ] && ok "circ-perm.pl long then short: no message on stderr" \
+  || { ko "circ-perm.pl long then short: message on stderr"; sed 's/^/     /' "$work/cpls/err.txt" | head -5; }
+
+# 12. -max 20 with two records: the 8 bp record is cut to its length (warning
+#     on stderr), the 25 bp record is cut to 20
+run cpmax2 issue35_short_long.fa circ-perm.pl -in issue35_short_long.fa -out cp.fa -split 4 -max 20
+rc_is "circ-perm.pl -split 4 -max 20, two records" "$work/cpmax2" 0
+same "circ-perm.pl -split 4 -max 20, two records: own end for each" "$exp/circperm_short_long_4_max20.fa" "$work/cpmax2/cp.fa"
+if grep -q 'larger than record s1' "$work/cpmax2/err.txt"; then
+  ok "circ-perm.pl -max larger than a record: warning on stderr"
+else
+  ko "circ-perm.pl -max larger than a record: no warning on stderr"
+fi
+
+# 13. -id alone: only c2 is turned (no -reg, so c1 must stay as it is)
+run cpid issue22_two.fa circ-perm.pl -in issue22_two.fa -out cp.fa -split 3 -id c2
+rc_is "circ-perm.pl -split 3 -id c2" "$work/cpid" 0
+same "circ-perm.pl -split 3 -id c2: c1 kept, c2 turned" "$exp/circperm_two_id_c2.fa" "$work/cpid/cp.fa"
 
 echo "pass: $pass  fail: $fail  skip: $skip"
 [ "$fail" -eq 0 ]
