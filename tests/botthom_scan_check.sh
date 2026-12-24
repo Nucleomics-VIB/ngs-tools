@@ -9,6 +9,8 @@
 #   2. The scan counts CRITICAL, HIGH and MEDIUM are all 0.
 #   3. Finding SC2328 of tests/test_issue9_shellcheck.sh is a false positive
 #      (verdict file), or is resolved.
+#   4. No open Finding has a rule id that starts with botthom.P1. (the
+#      Bot'Thom own rules: lendist.R:44 and tsv2md.sh:35 are closed, issue #7).
 # It also lists the open CRITICAL, HIGH and MEDIUM Findings for a human.
 #
 # Usage:  bash tests/botthom_scan_check.sh [commit]
@@ -20,7 +22,7 @@
 # Exit: 0 all pass, 1 a check fails, 2 no scan of the target commit yet,
 #       3 ssh or sqlite not reachable (SKIP).
 #
-# Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#10)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1 (#10, #7)
 
 set -u
 
@@ -129,6 +131,22 @@ else
     echo "FAIL SC2328 on tests/test_issue9_shellcheck.sh: review='$review' source='$source_'"
     fail=1
   fi
+fi
+
+p1="$(run_sql <<SQL
+select path || ':' || line || ' ' || rule_id
+  from findings
+ where repo_id = ${repo_id} and rule_id like 'botthom.P1.%'
+   and (resolved_at is null or resolved_at = '')
+ order by path, line;
+SQL
+)" || { echo "SKIP cannot list the open botthom.P1 Findings"; exit 3; }
+if [ -z "$p1" ]; then
+  echo "PASS no open botthom.P1 Finding"
+else
+  echo "FAIL open botthom.P1 Finding found"
+  printf '%s\n' "$p1" | sed 's/^/INFO   /'
+  fail=1
 fi
 
 if [ "$fail" -eq 0 ]; then
