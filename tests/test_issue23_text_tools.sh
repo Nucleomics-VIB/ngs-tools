@@ -9,7 +9,8 @@
 # the Mac and on pacbio01, 2026-12-23.
 #
 # What each part needs, else it is SKIPPED:
-#   revcomp_sequence.sh  bash 4 or newer (declare -A, ${x^^}) and rev
+#   revcomp_sequence.sh  bash 4 or newer (declare -A, ${x^^}) and rev. The
+#                        bash 3.2 case needs /bin/bash older than 4 (the Mac).
 #   splitreads.sh        pigz, GNU split (on the Mac: gsplit) and a zcat that
 #                        reads .gz (the Mac zcat reads only .Z: the test puts
 #                        a zcat that runs "gzip -dc" first on PATH)
@@ -23,8 +24,6 @@
 #   - splitreads.sh does not stop with no argument ("return" outside a
 #     function), and an input with no "_1" pair suffix gives chunk files with
 #     a wrong name that are not compressed (issue #38).
-#   - revcomp_sequence.sh under bash 3.2 (/bin/bash on the Mac) prints a wrong
-#     output with exit code 0 (issue #39).
 #
 # Test data is lower case: the commit hook reads upper case DNA as keys.
 # revcomp_sequence.sh prints upper case DNA: the test changes the sequences of
@@ -36,7 +35,7 @@
 # Needs:  bash and gzip. The exit code is 1 when a check FAILS.
 # On pacbio01 run it with:  bash -lc 'bash tests/test_issue23_text_tools.sh'
 #
-# Stephane Plaisance - VIB Nucleomics Core - 2026-12-23 v1.0 (#23)
+# Stephane Plaisance - VIB Nucleomics Core - 2026-12-24 v1.1 (#23, #39)
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -126,6 +125,21 @@ else
   if grep -q '^Usage: .*revcomp_sequence.sh <DNA_sequence>' "$work/rcnone/out.txt"; then
     ok "revcomp_sequence.sh with no argument: usage text"
   else ko "revcomp_sequence.sh with no argument: no usage text"; fi
+fi
+
+# 2b. bash 3.2 (issue #39): the script stops with a message and exit code 1
+if [ -x /bin/bash ] && /bin/bash -c '[ "${BASH_VERSINFO[0]}" -lt 4 ]'; then
+  mkdir -p "$work/rcold"
+  (cd "$work/rcold" && /bin/bash "$scripts/revcomp_sequence.sh" acg > out.txt 2> err.txt; echo $? > rc.txt)
+  rc_is "revcomp_sequence.sh under /bin/bash 3.2" "$work/rcold" 1
+  if grep -q 'needs bash 4 or newer' "$work/rcold/err.txt"; then
+    ok "revcomp_sequence.sh under /bin/bash 3.2: message on stderr"
+  else ko "revcomp_sequence.sh under /bin/bash 3.2: no message on stderr"; fi
+  if grep -q 'Reverse complement' "$work/rcold/out.txt"; then
+    ko "revcomp_sequence.sh under /bin/bash 3.2: prints a result"
+  else ok "revcomp_sequence.sh under /bin/bash 3.2: no result line"; fi
+else
+  sk "revcomp_sequence.sh under bash 3.2 (/bin/bash is missing or is bash 4 or newer)"
 fi
 
 # 3. splitreads.sh --------------------------------------------------------------
